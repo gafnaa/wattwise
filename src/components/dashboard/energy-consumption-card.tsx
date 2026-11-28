@@ -357,13 +357,13 @@ export function EnergyConsumptionCard({
                             <span className="size-1.5 rounded-full bg-[#059669]" />
                             Total periode ini
                           </span>
-                          <span className="font-mono font-medium text-foreground">
+                          <span className="font-medium text-foreground tabular-nums">
                             {row.currentKwh.toLocaleString("id-ID")} kWh
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 text-[11px] text-muted-foreground">
                           <span>Working / Idle</span>
-                          <span className="font-mono">
+                          <span className="tabular-nums">
                             {row.workingKwh.toLocaleString("id-ID")} /{" "}
                             {row.idleKwh.toLocaleString("id-ID")} kWh
                           </span>
@@ -374,7 +374,7 @@ export function EnergyConsumptionCard({
                               <span className="size-1.5 rounded-full bg-zinc-400" />
                               Sebelumnya
                             </span>
-                            <span className="font-mono text-muted-foreground">
+                            <span className="text-muted-foreground tabular-nums">
                               {row.previousKwh.toLocaleString("id-ID")} kWh
                             </span>
                           </div>
@@ -383,7 +383,7 @@ export function EnergyConsumptionCard({
                           <span className="text-muted-foreground">
                             Est. biaya
                           </span>
-                          <span className="font-mono font-semibold text-foreground">
+                          <span className="font-semibold text-foreground tabular-nums">
                             {formatRupiah(row.estCostIdr)}
                           </span>
                         </div>

@@ -111,7 +111,7 @@ export function EnergyPerMachineCard({
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between font-mono text-xs tabular-nums">
+                <div className="flex items-center justify-between text-xs tabular-nums">
                   <span className="font-medium text-foreground">
                     {r.totalKwh.toLocaleString("id-ID", {
                       minimumFractionDigits: 1,
@@ -143,14 +143,14 @@ export function EnergyPerMachineCard({
                   />
                 </div>
 
-                <span className="text-right font-mono font-medium text-foreground tabular-nums">
+                <span className="text-right font-medium text-foreground tabular-nums">
                   {r.totalKwh.toLocaleString("id-ID", {
                     minimumFractionDigits: 1,
                     maximumFractionDigits: 1,
                   })}
                 </span>
 
-                <span className="text-right font-mono text-muted-foreground tabular-nums">
+                <span className="text-right text-muted-foreground tabular-nums">
                   {formatRupiah(r.estCostIdr)}
                 </span>
               </div>
@@ -163,16 +163,16 @@ export function EnergyPerMachineCard({
       <div className="mt-auto flex items-center justify-between border-t border-border pt-3 text-xs font-semibold sm:grid sm:grid-cols-[1.5fr_1fr_0.7fr_1fr] sm:gap-3">
         <span className="text-muted-foreground">Total {rows.length} mesin</span>
         <span className="hidden sm:block" />
-        <span className="text-right font-mono text-foreground tabular-nums">
+        <span className="text-right text-foreground tabular-nums">
           {sumKwh.toLocaleString("id-ID", {
             minimumFractionDigits: 1,
             maximumFractionDigits: 1,
           })}{" "}
-          <span className="font-sans font-normal text-muted-foreground sm:hidden">
+          <span className="font-normal text-muted-foreground sm:hidden">
             kWh
           </span>
         </span>
-        <span className="text-right font-mono text-foreground tabular-nums">
+        <span className="text-right text-foreground tabular-nums">
           {formatRupiah(sumCost)}
         </span>
       </div>

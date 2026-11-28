@@ -92,7 +92,7 @@ export function AnalyticsPageClient() {
             <p className="mt-1 text-xs text-muted-foreground sm:text-[13px]">
               Perbandingan konsumsi {overview.metrics.label.toLowerCase()} ·
               Virtual CT non-prioritas:{" "}
-              <span className="font-mono font-medium text-foreground">
+              <span className="font-medium text-foreground tabular-nums">
                 {overview.virtualSensor.currentPowerW.toLocaleString("id-ID")} W
               </span>
             </p>

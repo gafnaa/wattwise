@@ -388,7 +388,7 @@ export function ActionsPageClient() {
                     <div className="flex shrink-0 flex-row items-center justify-between gap-4 sm:flex-col sm:items-end">
                       <p className="text-xs text-muted-foreground">
                         Potensi hemat/bln{" "}
-                        <span className="font-mono text-[13px] font-semibold text-foreground">
+                        <span className="text-[13px] font-semibold text-foreground tabular-nums">
                           {formatRupiah(item.estimatedSavingIdr)}
                         </span>
                       </p>
@@ -435,7 +435,7 @@ export function ActionsPageClient() {
               <p className="text-[11px] text-muted-foreground">
                 Estimasi hemat bulanan
               </p>
-              <p className="font-mono text-lg font-semibold text-[#047857] dark:text-emerald-400">
+              <p className="text-lg font-semibold text-[#047857] tabular-nums dark:text-emerald-400">
                 {formatRupiah(whatIf.totalSavingIdr)}
               </p>
             </div>
@@ -447,7 +447,7 @@ export function ActionsPageClient() {
                 <span className="font-medium text-foreground">
                   Kurangi waktu idle per mesin / hari
                 </span>
-                <span className="font-mono font-semibold text-[#047857] dark:text-emerald-400">
+                <span className="font-semibold text-[#047857] tabular-nums dark:text-emerald-400">
                   {idleReductionMin} menit
                 </span>
               </div>
@@ -467,7 +467,7 @@ export function ActionsPageClient() {
                 <span className="font-medium text-foreground">
                   Tekan siklus start-up berlebih
                 </span>
-                <span className="font-mono font-semibold text-[#047857] dark:text-emerald-400">
+                <span className="font-semibold text-[#047857] tabular-nums dark:text-emerald-400">
                   {startupReductionPct}%
                 </span>
               </div>

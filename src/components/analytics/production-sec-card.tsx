@@ -146,11 +146,11 @@ export function ProductionSecCard() {
               <p className="text-xs text-muted-foreground">
                 Specific Energy Consumption (SEC)
               </p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#047857] tabular-nums dark:text-emerald-400">
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-[#047857] tabular-nums dark:text-emerald-400">
                 {data.summary.secKwhPerUnit.toLocaleString("id-ID", {
                   maximumFractionDigits: 2,
                 })}{" "}
-                <span className="font-sans text-xs font-normal text-muted-foreground">
+                <span className="text-xs font-normal text-muted-foreground">
                   kWh / unit
                 </span>
               </p>
@@ -160,9 +160,9 @@ export function ProductionSecCard() {
               <p className="text-xs text-muted-foreground">
                 Total Output (30 Hari)
               </p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
                 {data.summary.totalOutputUnits.toLocaleString("id-ID")}{" "}
-                <span className="font-sans text-xs font-normal text-muted-foreground">
+                <span className="text-xs font-normal text-muted-foreground">
                   unit
                 </span>
               </p>
@@ -172,11 +172,11 @@ export function ProductionSecCard() {
               <p className="text-xs text-muted-foreground">
                 Energi Terukur (30 Hari)
               </p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
                 {data.summary.totalEnergyKwh.toLocaleString("id-ID", {
                   maximumFractionDigits: 1,
                 })}{" "}
-                <span className="font-sans text-xs font-normal text-muted-foreground">
+                <span className="text-xs font-normal text-muted-foreground">
                   kWh
                 </span>
               </p>
@@ -191,12 +191,12 @@ export function ProductionSecCard() {
                   <span className="font-semibold text-foreground">
                     {row.productCategory}
                   </span>
-                  <span className="font-mono font-semibold text-[#047857] dark:text-emerald-400">
+                  <span className="font-semibold text-[#047857] tabular-nums dark:text-emerald-400">
                     {row.outputUnits} unit
                   </span>
                 </div>
                 <p className="text-muted-foreground">
-                  <span className="font-mono">{row.periodDate}</span>
+                  <span className="tabular-nums">{row.periodDate}</span>
                   {row.notes ? ` · ${row.notes}` : ""}
                 </p>
               </div>
@@ -217,7 +217,7 @@ export function ProductionSecCard() {
               <tbody className="divide-y divide-border/70">
                 {data.logs.map((row) => (
                   <tr key={row.id}>
-                    <td className="py-3 pr-4 font-mono text-muted-foreground">
+                    <td className="py-3 pr-4 text-muted-foreground tabular-nums">
                       {row.periodDate}
                     </td>
                     <td className="py-3 pr-4 font-medium text-foreground">
@@ -226,7 +226,7 @@ export function ProductionSecCard() {
                         {row.productCategory}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono font-semibold text-foreground tabular-nums">
+                    <td className="py-3 pr-4 text-right font-semibold text-foreground tabular-nums">
                       {row.outputUnits.toLocaleString("id-ID")} unit
                     </td>
                     <td className="py-3 text-muted-foreground">
@@ -270,7 +270,7 @@ export function ProductionSecCard() {
                   value={units}
                   onChange={(e) => setUnits(e.target.value)}
                   required
-                  className="h-9 font-mono text-xs"
+                  className="h-9 text-xs tabular-nums"
                 />
               </div>
               <div className="space-y-1">
@@ -280,7 +280,7 @@ export function ProductionSecCard() {
                   value={periodDate}
                   onChange={(e) => setPeriodDate(e.target.value)}
                   required
-                  className="h-9 font-mono text-xs"
+                  className="h-9 text-xs tabular-nums"
                 />
               </div>
             </div>

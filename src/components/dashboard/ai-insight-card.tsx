@@ -69,7 +69,7 @@ export function AiInsightCard({
                 </div>
                 <span className="text-xs text-muted-foreground">
                   Est. hemat{" "}
-                  <span className="font-mono font-semibold text-foreground">
+                  <span className="font-semibold text-foreground tabular-nums">
                     {formatRupiah(item.estimatedSavingIdr)}
                   </span>
                 </span>

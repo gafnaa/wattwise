@@ -249,7 +249,7 @@ export function SettingsShell() {
                     max={31}
                     value={workingDays}
                     onChange={(e) => setWorkingDays(e.target.value)}
-                    className="h-10 rounded-lg border-border bg-card font-mono text-[13px]"
+                    className="h-10 rounded-lg border-border bg-card text-[13px] tabular-nums"
                   />
                 </div>
               </div>
@@ -279,7 +279,7 @@ export function SettingsShell() {
                     step="0.01"
                     value={tariff}
                     onChange={(e) => setTariff(e.target.value)}
-                    className="h-10 rounded-lg border-border bg-card font-mono text-[13px]"
+                    className="h-10 rounded-lg border-border bg-card text-[13px] tabular-nums"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -289,7 +289,7 @@ export function SettingsShell() {
                   <Input
                     value={`Rp ${wbpTariff} / kWh`}
                     readOnly
-                    className="h-10 rounded-lg border-border bg-muted/40 font-mono text-[13px] text-muted-foreground"
+                    className="h-10 rounded-lg border-border bg-muted/40 text-[13px] text-muted-foreground tabular-nums"
                   />
                 </div>
               </div>
@@ -325,7 +325,7 @@ export function SettingsShell() {
                   value={telegramChatId}
                   onChange={(e) => setTelegramChatId(e.target.value)}
                   placeholder="Contoh: 8029588270"
-                  className="h-10 rounded-lg border-border bg-card font-mono text-[13px]"
+                  className="h-10 rounded-lg border-border bg-card text-[13px] tabular-nums"
                 />
                 <p className="text-[11px] text-muted-foreground">
                   Klik Simpan perubahan di kanan atas setelah mengubah Chat ID.
