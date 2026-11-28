@@ -401,11 +401,11 @@ export function MachinesPageClient() {
 
           <p className="text-xs text-muted-foreground">
             Beban aktif:{" "}
-            <span className="font-mono font-semibold text-foreground">
+            <span className="font-semibold text-foreground tabular-nums">
               {totalCurrentW.toLocaleString("id-ID")} W
             </span>{" "}
             /{" "}
-            <span className="font-mono font-medium text-foreground">
+            <span className="font-medium text-foreground tabular-nums">
               {totalRatedW.toLocaleString("id-ID")} W
             </span>{" "}
             terpasang
@@ -460,7 +460,7 @@ export function MachinesPageClient() {
                 <div className="mt-5 grid grid-cols-3 gap-2">
                   <div>
                     <p className="text-[11px] text-muted-foreground">Daya</p>
-                    <p className="mt-0.5 font-mono text-[13.5px] font-semibold text-foreground tabular-nums">
+                    <p className="mt-0.5 text-[13.5px] font-semibold text-foreground tabular-nums">
                       {m.currentPowerW.toLocaleString("id-ID")} W
                     </p>
                   </div>
@@ -468,7 +468,7 @@ export function MachinesPageClient() {
                     <p className="text-[11px] text-muted-foreground">
                       Hari ini
                     </p>
-                    <p className="mt-0.5 font-mono text-[13.5px] font-semibold text-foreground tabular-nums">
+                    <p className="mt-0.5 text-[13.5px] font-semibold text-foreground tabular-nums">
                       {todayKwh.toLocaleString("id-ID")} kWh
                     </p>
                   </div>
@@ -476,7 +476,7 @@ export function MachinesPageClient() {
                     <p className="text-[11px] text-muted-foreground">
                       Jam operasi
                     </p>
-                    <p className="mt-0.5 font-mono text-[13.5px] font-semibold text-foreground tabular-nums">
+                    <p className="mt-0.5 text-[13.5px] font-semibold text-foreground tabular-nums">
                       {formatHoursMinutes(m.sessionDurationSec)}
                     </p>
                   </div>
@@ -489,7 +489,7 @@ export function MachinesPageClient() {
                       Beban dari kapasitas{" "}
                       {m.ratedPowerW.toLocaleString("id-ID")} W
                     </span>
-                    <span className="font-mono font-semibold text-foreground tabular-nums">
+                    <span className="font-semibold text-foreground tabular-nums">
                       {loadPct}%
                     </span>
                   </div>
@@ -541,7 +541,7 @@ export function MachinesPageClient() {
                         : "text-foreground"
                     }`}
                   >
-                    <span className="font-mono">{ev.time}</span> ·{" "}
+                    <span className="tabular-nums">{ev.time}</span> ·{" "}
                     {ev.machineName}
                   </p>
                   <p

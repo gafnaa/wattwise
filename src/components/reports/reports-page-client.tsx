@@ -344,14 +344,14 @@ export function ReportsPageClient() {
                     <div key={rep.id} className="space-y-3 py-4 text-xs">
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex min-w-0 items-start gap-2.5">
-                          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">
+                          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[11px] font-semibold text-muted-foreground tabular-nums">
                             {index + 1}
                           </span>
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground">
                               {rep.title}
                             </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
+                            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                               {rep.source === "AUTOMATIC"
                                 ? "Otomatis"
                                 : "Manual"}{" "}
@@ -359,7 +359,7 @@ export function ReportsPageClient() {
                               {rep.totalEnergyKwh.toLocaleString("id-ID")} kWh ·
                               Efisiensi {rep.efficiencyPct}%
                             </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                            <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                               {formatReportDateWib(rep.createdAt)}
                             </p>
                           </div>
@@ -434,7 +434,7 @@ export function ReportsPageClient() {
                           key={rep.id}
                           className="transition-colors hover:bg-muted/30"
                         >
-                          <td className="py-3.5 pr-2 pl-5 text-center font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                          <td className="py-3.5 pr-2 pl-5 text-center text-xs font-medium text-muted-foreground tabular-nums">
                             {index + 1}
                           </td>
                           <td className="px-3 py-3.5">
@@ -451,7 +451,7 @@ export function ReportsPageClient() {
                           <td className="px-3 py-3.5">
                             {renderStatusPill(rep.status)}
                           </td>
-                          <td className="px-3 py-3.5 font-mono text-[11.5px] text-foreground tabular-nums">
+                          <td className="px-3 py-3.5 text-[11.5px] text-foreground tabular-nums">
                             <p>
                               {rep.totalEnergyKwh.toLocaleString("id-ID")} kWh ·
                               Efisiensi {rep.efficiencyPct}%
@@ -460,7 +460,7 @@ export function ReportsPageClient() {
                               Biaya idle {formatRupiah(rep.idleLossIdr)}
                             </p>
                           </td>
-                          <td className="px-3 py-3.5 font-mono text-muted-foreground">
+                          <td className="px-3 py-3.5 text-muted-foreground tabular-nums">
                             {formatReportDateWib(rep.createdAt)}
                           </td>
                           <td className="py-3.5 pr-5 pl-3 text-right">

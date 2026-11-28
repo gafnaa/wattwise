@@ -182,7 +182,7 @@ export function MachinesManagementClient() {
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {machines.length} mesin terdaftar · total daya terpasang{" "}
-              <span className="font-mono font-medium text-foreground">
+              <span className="font-medium text-foreground tabular-nums">
                 {totalRatedW.toLocaleString("id-ID")} W
               </span>
             </p>
@@ -212,7 +212,7 @@ export function MachinesManagementClient() {
                       />
                     </div>
                     <div className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-muted-foreground">
+                      <span className="text-muted-foreground tabular-nums">
                         {m.ratedPowerW.toLocaleString("id-ID")} W ·{" "}
                         {m.deviceUid ??
                           (m.hasPhysicalSensor ? "Tanpa sensor" : "Virtual CT")}
@@ -263,7 +263,7 @@ export function MachinesManagementClient() {
                             tone={m.isActive ? "green" : "amber"}
                           />
                         </td>
-                        <td className="py-3.5 pr-4 font-mono font-medium text-foreground tabular-nums">
+                        <td className="py-3.5 pr-4 font-medium text-foreground tabular-nums">
                           {m.ratedPowerW.toLocaleString("id-ID")} W
                         </td>
                         <td className="py-3.5 pr-4 font-mono text-muted-foreground">

@@ -94,7 +94,7 @@ export function MachineStatusDonutCard({
                 />
                 <span>{s.key}</span>
               </span>
-              <span className="font-mono font-medium text-foreground tabular-nums">
+              <span className="font-medium text-foreground tabular-nums">
                 {s.value}%
               </span>
             </div>
@@ -115,7 +115,7 @@ export function MachineStatusDonutCard({
                 {m.name}
               </span>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="font-mono text-muted-foreground tabular-nums">
+                <span className="text-muted-foreground tabular-nums">
                   {m.currentPowerW.toLocaleString("id-ID")} W
                 </span>
                 <StatusPill label={pill.label} tone={pill.tone} />

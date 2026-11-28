@@ -299,7 +299,7 @@ export function DevicesPageClient() {
                       />
                     </div>
                     <div className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-muted-foreground">
+                      <span className="text-muted-foreground tabular-nums">
                         fw {dev.firmwareVersion} ·{" "}
                         {formatLastSeen(dev.secondsSinceLastSeen)}
                       </span>
@@ -355,7 +355,7 @@ export function DevicesPageClient() {
                             ? "Meter Induk Workshop"
                             : dev.machine?.name ?? "Belum dipasangkan"}
                         </td>
-                        <td className="py-3.5 pr-4 font-mono text-muted-foreground">
+                        <td className="py-3.5 pr-4 text-muted-foreground tabular-nums">
                           {formatLastSeen(dev.secondsSinceLastSeen)}
                         </td>
                         <td className="py-3.5 text-right">

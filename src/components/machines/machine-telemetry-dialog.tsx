@@ -163,13 +163,13 @@ export function MachineTelemetryDialog({
                 <p className="text-[11px] text-muted-foreground">
                   Rata-rata Daya
                 </p>
-                <p className="mt-1 font-mono text-sm font-semibold text-foreground tabular-nums">
+                <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
                   {payload.summary.avgPowerW.toLocaleString("id-ID")} W
                 </p>
               </div>
               <div className="rounded-lg border border-border bg-muted/25 p-3">
                 <p className="text-[11px] text-muted-foreground">Puncak Daya</p>
-                <p className="mt-1 font-mono text-sm font-semibold text-foreground tabular-nums">
+                <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
                   {payload.summary.maxPowerW.toLocaleString("id-ID")} W
                 </p>
               </div>
@@ -177,7 +177,7 @@ export function MachineTelemetryDialog({
                 <p className="text-[11px] text-muted-foreground">
                   Energi ({payload.summary.sampleCount} sampel)
                 </p>
-                <p className="mt-1 font-mono text-sm font-semibold text-foreground tabular-nums">
+                <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
                   {payload.summary.integratedKwh.toLocaleString("id-ID")} kWh
                 </p>
               </div>
@@ -185,7 +185,7 @@ export function MachineTelemetryDialog({
                 <p className="text-[11px] text-muted-foreground">
                   Estimasi Biaya
                 </p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[#047857] tabular-nums dark:text-emerald-400">
+                <p className="mt-1 text-sm font-semibold text-[#047857] tabular-nums dark:text-emerald-400">
                   {formatRupiah(payload.summary.estimatedCostIdr)}
                 </p>
               </div>
@@ -236,14 +236,14 @@ export function MachineTelemetryDialog({
                         };
                         return (
                           <div className="rounded-lg border border-border bg-popover p-2.5 text-xs shadow-md">
-                            <p className="font-mono font-semibold text-foreground">
+                            <p className="font-semibold text-foreground tabular-nums">
                               {p.time}
                             </p>
-                            <p className="mt-1 font-mono text-foreground">
+                            <p className="mt-1 text-foreground tabular-nums">
                               {p.powerW.toLocaleString("id-ID")} W
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              RF: {p.status}
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              Status: {p.status}
                               {p.confidencePct !== null
                                 ? ` (${p.confidencePct}%)`
                                 : ""}
@@ -283,17 +283,17 @@ export function MachineTelemetryDialog({
                       const pill = machineStatusToPill(r.predictedStatus);
                       return (
                         <tr key={r.id}>
-                          <td className="px-3 py-2 font-mono text-muted-foreground">
+                          <td className="px-3 py-2 text-muted-foreground tabular-nums">
                             {new Date(r.recordedAt).toLocaleTimeString("id-ID", {
                               hour: "2-digit",
                               minute: "2-digit",
                               second: "2-digit",
                             })}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono font-semibold text-foreground tabular-nums">
+                          <td className="px-3 py-2 text-right font-semibold text-foreground tabular-nums">
                             {Math.round(r.powerW).toLocaleString("id-ID")} W
                           </td>
-                          <td className="px-3 py-2 text-right font-mono text-muted-foreground tabular-nums">
+                          <td className="px-3 py-2 text-right text-muted-foreground tabular-nums">
                             {r.voltageV !== null ? `${r.voltageV} V` : "—"} /{" "}
                             {r.currentA !== null ? `${r.currentA} A` : "—"}
                           </td>
@@ -301,7 +301,7 @@ export function MachineTelemetryDialog({
                             <div className="flex items-center gap-1.5">
                               <StatusPill label={pill.label} tone={pill.tone} />
                               {r.statusConfidence !== null && (
-                                <span className="font-mono text-[11px] text-muted-foreground">
+                                <span className="text-[11px] text-muted-foreground tabular-nums">
                                   {Math.round(r.statusConfidence * 100)}%
                                 </span>
                               )}

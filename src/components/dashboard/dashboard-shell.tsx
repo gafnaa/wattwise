@@ -294,7 +294,7 @@ export function DashboardShell() {
                     {idleSharePct}% dari total konsumsi periode ini
                   </p>
                 </div>
-                <p className="shrink-0 font-mono text-lg font-semibold text-foreground tabular-nums">
+                <p className="shrink-0 text-lg font-semibold text-foreground tabular-nums">
                   {idleKwh.toLocaleString("id-ID")}{" "}
                   <span className="text-xs font-normal text-muted-foreground">
                     kWh
@@ -313,7 +313,7 @@ export function DashboardShell() {
                     Start-up
                   </p>
                 </div>
-                <p className="shrink-0 font-mono text-lg font-semibold text-foreground tabular-nums">
+                <p className="shrink-0 text-lg font-semibold text-foreground tabular-nums">
                   {activeMachinesCount}
                   <span className="text-xs font-normal text-muted-foreground">
                     /{overview.machines.length}
@@ -333,7 +333,7 @@ export function DashboardShell() {
                       : "Tidak ada mesin idle saat ini"}
                   </p>
                 </div>
-                <p className="shrink-0 font-mono text-lg font-semibold text-foreground tabular-nums">
+                <p className="shrink-0 text-lg font-semibold text-foreground tabular-nums">
                   {idleMachines.length}{" "}
                   <span className="text-xs font-normal text-muted-foreground">
                     mesin
