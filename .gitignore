@@ -33,6 +33,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.failover.example
+
+# runtime failover logs
+/logs/
 
 # prisma generated client
 /src/generated/prisma
