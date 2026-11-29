@@ -17,6 +17,8 @@
     "iot:simulate": "tsx scripts/simulate-esp32.ts",
     "telegram:poll": "tsx scripts/telegram-poll.ts",
     "cron:daily": "tsx scripts/run-daily-cron.ts",
+    "failover:start": "bash deploy/failover/start-failover.sh",
+    "failover:stop": "bash deploy/failover/stop-failover.sh",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
