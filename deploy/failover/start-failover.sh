@@ -93,7 +93,7 @@ if [[ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]]; then
 else
   echo -n "[WattWise Failover] Mode: Cloudflare Quick Tunnel. Menunggu URL publik"
   for _ in $(seq 1 20); do
-    PUBLIC_URL="$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "${LOG_DIR}/wattwise-tunnel-error.log" "${LOG_DIR}/wattwise-tunnel-out.log" 2>/dev/null | tail -n 1 || true)"
+    PUBLIC_URL="$(grep -hEo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "${LOG_DIR}/wattwise-tunnel-error.log" "${LOG_DIR}/wattwise-tunnel-out.log" 2>/dev/null | tail -n 1 || true)"
     if [[ -n "$PUBLIC_URL" ]]; then
       break
     fi
