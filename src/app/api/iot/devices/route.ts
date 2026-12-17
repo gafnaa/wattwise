@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
 import { requireApiAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { generateDeviceApiKey } from "@/lib/iot/device-utils";
@@ -15,6 +16,10 @@ const registerDeviceSchema = z.object({
   isMainMeter: z.boolean().optional().default(false),
   firmwareVersion: z.string().trim().max(32).optional().default("1.0.0"),
 });
+
+const updateDeviceSchema = registerDeviceSchema
+  .pick({ deviceUid: true })
+  .extend({ machineId: z.string().uuid().nullable() });
 
 /**
  * Mendaftarkan node ESP32 baru dan mengembalikan plaintext API key SEKALI saja
@@ -98,6 +103,97 @@ export async function POST(request: Request) {
         detail: err instanceof Error ? err.message : undefined,
       },
       { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  const { session, response: authError } = await requireApiAuth({
+    roles: ["OWNER", "ADMIN"],
+  });
+  if (authError) return authError;
+
+  const parsed = updateDeviceSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Device UID atau pilihan mesin tidak valid." },
+      { status: 400 },
+    );
+  }
+
+  const { deviceUid, machineId } = parsed.data;
+
+  try {
+    const workshopId =
+      session?.workshopId ??
+      (await db.workshop.findFirst({
+        orderBy: { createdAt: "asc" },
+        select: { id: true },
+      }))?.id;
+    const device = workshopId
+      ? await db.device.findUnique({
+          where: { deviceUid, workshopId },
+          select: { id: true, machineId: true, isMainMeter: true },
+        })
+      : null;
+    if (!device) {
+      return NextResponse.json(
+        { error: "Perangkat tidak ditemukan pada workshop ini." },
+        { status: 404 },
+      );
+    }
+    if (device.isMainMeter) {
+      return NextResponse.json(
+        { error: "Meter induk digunakan untuk workshop dan tidak dapat dipasangkan ke mesin." },
+        { status: 409 },
+      );
+    }
+
+    if (machineId && machineId !== device.machineId) {
+      const machine = await db.machine.findFirst({
+        where: { id: machineId, workshopId, isActive: true, hasPhysicalSensor: true },
+        select: { id: true },
+      });
+      if (!machine) {
+        return NextResponse.json(
+          { error: "Pilih mesin aktif dengan sensor fisik pada workshop ini." },
+          { status: 422 },
+        );
+      }
+    }
+
+    await db.device.update({
+      where: { id: device.id },
+      data: { machineId },
+      select: { id: true },
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === "P2002") {
+        return NextResponse.json(
+          { error: "Mesin ini sudah dipasangkan ke perangkat lain." },
+          { status: 409 },
+        );
+      }
+      if (err.code === "P2025") {
+        return NextResponse.json(
+          { error: "Perangkat tidak ditemukan pada workshop ini." },
+          { status: 404 },
+        );
+      }
+      if (err.code === "P2003") {
+        return NextResponse.json(
+          { error: "Mesin yang dipilih sudah tidak tersedia." },
+          { status: 422 },
+        );
+      }
+    }
+    return NextResponse.json(
+      { error: "Gagal menyimpan pasangan mesin." },
+      { status: 500 },
     );
   }
 }

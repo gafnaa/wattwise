@@ -6,6 +6,7 @@ import {
   Copy,
   Database,
   Loader2,
+  Pencil,
   Plus,
   Radio,
   Trash2,
@@ -77,13 +78,11 @@ export function DevicesPageClient() {
     offlineCount: 0,
     devices: [],
   });
-  const [machines, setMachines] = React.useState<
-    Array<{ id: string; code: string; name: string }>
-  >([]);
+  const [machines, setMachines] = React.useState<SettingsPayload["machines"]>([]);
   const [loading, setLoading] = React.useState(true);
 
-  // Add device modal
-  const [addOpen, setAddOpen] = React.useState(false);
+  const [formOpen, setFormOpen] = React.useState(false);
+  const [editingDevice, setEditingDevice] = React.useState<DeviceStatusRow | null>(null);
   const [deviceUid, setDeviceUid] = React.useState("");
   const [selectedMachineId, setSelectedMachineId] = React.useState("NONE");
   const [isMainMeter, setIsMainMeter] = React.useState(false);
@@ -105,11 +104,7 @@ export function DevicesPageClient() {
       }
       if (setRes.ok) {
         const s = (await setRes.json()) as SettingsPayload;
-        setMachines(
-          s.machines
-            .filter((m) => m.hasPhysicalSensor)
-            .map((m) => ({ id: m.id, code: m.code, name: m.name }))
-        );
+        setMachines(s.machines);
       }
     } finally {
       setLoading(false);
@@ -120,18 +115,28 @@ export function DevicesPageClient() {
     void loadDevices();
   }, [loadDevices]);
 
-  async function handleRegisterDevice(e: React.FormEvent) {
+  function openDeviceForm(device: DeviceStatusRow | null) {
+    setEditingDevice(device);
+    setDeviceUid(device?.deviceUid ?? "");
+    setSelectedMachineId(device?.machine?.id ?? "NONE");
+    setIsMainMeter(false);
+    setErrorMsg(null);
+    setProvisionedKey(null);
+    setFormOpen(true);
+  }
+
+  async function handleSaveDevice(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
     setProvisionedKey(null);
     try {
       const res = await fetch("/api/iot/devices", {
-        method: "POST",
+        method: editingDevice ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           deviceUid: deviceUid.trim(),
-          isMainMeter,
+          ...(!editingDevice && { isMainMeter }),
           machineId:
             isMainMeter || selectedMachineId === "NONE"
               ? null
@@ -144,12 +149,18 @@ export function DevicesPageClient() {
         error?: string;
       };
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? "Gagal mendaftarkan perangkat IoT.");
+        setErrorMsg(json.error ?? "Gagal menyimpan perangkat IoT.");
         return;
       }
-      setProvisionedKey(json.apiKey ?? null);
-      setDeviceUid("");
+      if (editingDevice) {
+        setFormOpen(false);
+      } else {
+        setProvisionedKey(json.apiKey ?? null);
+        setDeviceUid("");
+      }
       await loadDevices();
+    } catch {
+      setErrorMsg("Gagal memuat respons WattWise. Muat ulang halaman untuk memeriksa perubahan.");
     } finally {
       setSubmitting(false);
     }
@@ -171,6 +182,41 @@ export function DevicesPageClient() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
+
+  function renderDeviceActions(device: DeviceStatusRow) {
+    return (
+      <div className="inline-flex items-center gap-3">
+        {!device.isMainMeter && payload.dataSource === "database" && (
+          <button
+            type="button"
+            onClick={() => openDeviceForm(device)}
+            className="inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-foreground"
+            aria-label={`Edit perangkat ${device.deviceUid}`}
+          >
+            <Pencil className="size-3.5" />
+            <span>Edit</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => handleDeleteDevice(device.deviceUid)}
+          className="inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-[#DC2626]"
+        >
+          <Trash2 className="size-3.5" />
+          <span>Hapus</span>
+        </button>
+      </div>
+    );
+  }
+
+  const selectableMachines = machines.filter(
+    (machine) =>
+      machine.id === editingDevice?.machine?.id ||
+      (machine.hasPhysicalSensor && (!editingDevice || machine.isActive)),
+  );
+  const selectedMachine = selectableMachines.find(
+    (machine) => machine.id === selectedMachineId,
+  );
 
   return (
     <AppShell
@@ -197,11 +243,7 @@ export function DevicesPageClient() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => {
-              setErrorMsg(null);
-              setProvisionedKey(null);
-              setAddOpen(true);
-            }}
+            onClick={() => openDeviceForm(null)}
             className="h-9 gap-1.5 self-start rounded-lg border-border bg-card px-3.5 text-xs font-medium whitespace-nowrap sm:self-auto"
           >
             <Plus className="size-3.5" />
@@ -303,14 +345,7 @@ export function DevicesPageClient() {
                         fw {dev.firmwareVersion} ·{" "}
                         {formatLastSeen(dev.secondsSinceLastSeen)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteDevice(dev.deviceUid)}
-                        className="inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-[#DC2626]"
-                      >
-                        <Trash2 className="size-3.5" />
-                        <span>Hapus</span>
-                      </button>
+                      {renderDeviceActions(dev)}
                     </div>
                   </div>
                 ))}
@@ -359,15 +394,7 @@ export function DevicesPageClient() {
                           {formatLastSeen(dev.secondsSinceLastSeen)}
                         </td>
                         <td className="py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDevice(dev.deviceUid)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-[#DC2626]"
-                            title="Hapus perangkat"
-                          >
-                            <Trash2 className="size-3.5" />
-                            <span>Hapus</span>
-                          </button>
+                          {renderDeviceActions(dev)}
                         </td>
                       </tr>
                     ))}
@@ -379,14 +406,21 @@ export function DevicesPageClient() {
         </section>
       </div>
 
-      {/* Modal Tambah Perangkat IoT */}
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!submitting) setFormOpen(open);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Daftarkan Perangkat ESP32</DialogTitle>
+            <DialogTitle>
+              {editingDevice ? "Edit Perangkat ESP32" : "Daftarkan Perangkat ESP32"}
+            </DialogTitle>
             <DialogDescription>
-              Sistem akan membuat API key baru (ditampilkan sekali saja) untuk
-              di-flash ke firmware ESP32.
+              {editingDevice
+                ? "Pilih mesin yang diukur oleh perangkat ini."
+                : "Sistem akan membuat API key baru (ditampilkan sekali saja) untuk firmware ESP32."}
             </DialogDescription>
           </DialogHeader>
 
@@ -419,7 +453,7 @@ export function DevicesPageClient() {
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => setAddOpen(false)}
+                  onClick={() => setFormOpen(false)}
                   className="bg-[#059669] text-white hover:bg-[#047857]"
                 >
                   Selesai
@@ -427,60 +461,67 @@ export function DevicesPageClient() {
               </DialogFooter>
             </div>
           ) : (
-            <form onSubmit={handleRegisterDevice} className="space-y-3.5 pt-1">
+            <form onSubmit={handleSaveDevice} className="space-y-3.5 pt-1">
               <div className="space-y-1">
-                <Label className="text-xs">Device UID</Label>
+                <Label htmlFor="device-uid" className="text-xs">Device UID</Label>
                 <Input
+                  id="device-uid"
                   value={deviceUid}
                   onChange={(e) => setDeviceUid(e.target.value)}
                   placeholder="ESP32-PLANER-01"
+                  readOnly={Boolean(editingDevice)}
                   required
                   className="h-9 font-mono text-xs"
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2">
-                <div>
-                  <p className="text-xs font-medium text-foreground">
-                    Meter Induk PLN (Main Meter)
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Aktifkan jika node ini mengukur daya total panel utama
-                  </p>
+              {!editingDevice && (
+                <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2">
+                  <div>
+                    <p className="text-xs font-medium text-foreground">
+                      Meter Induk PLN (Main Meter)
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Aktifkan jika node ini mengukur daya total panel utama
+                    </p>
+                  </div>
+                  <Switch
+                    checked={isMainMeter}
+                    onCheckedChange={(checked) =>
+                      setIsMainMeter(Boolean(checked))
+                    }
+                  />
                 </div>
-                <Switch
-                  checked={isMainMeter}
-                  onCheckedChange={(checked) =>
-                    setIsMainMeter(Boolean(checked))
-                  }
-                />
-              </div>
+              )}
 
               {!isMainMeter && (
                 <div className="space-y-1">
-                  <Label className="text-xs">Pasangkan ke Mesin</Label>
+                  <Label htmlFor="device-machine" className="text-xs">
+                    Pasangkan ke Mesin
+                  </Label>
                   <Select
                     value={selectedMachineId}
                     onValueChange={(v) => setSelectedMachineId(v ?? "NONE")}
                   >
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="device-machine" className="h-9 text-xs">
                       <SelectValue>
                         {selectedMachineId === "NONE"
                           ? "Belum dipasangkan"
-                          : (() => {
-                              const found = machines.find(
-                                (m) => m.id === selectedMachineId
-                              );
-                              return found
-                                ? `${found.name} (${found.code})`
-                                : "Pilih mesin";
-                            })()}
+                          : selectedMachine
+                            ? `${selectedMachine.name} (${selectedMachine.code})`
+                            : editingDevice?.machine?.name ?? "Pilih mesin"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="NONE">Belum dipasangkan</SelectItem>
-                      {machines.map((m) => (
-                        <SelectItem key={m.id} value={m.id}>
+                      {selectableMachines.map((m) => (
+                        <SelectItem
+                          key={m.id}
+                          value={m.id}
+                          disabled={Boolean(
+                            editingDevice && m.deviceUid && m.deviceUid !== editingDevice.deviceUid,
+                          )}
+                        >
                           {m.name} ({m.code})
                         </SelectItem>
                       ))}
@@ -489,14 +530,17 @@ export function DevicesPageClient() {
                 </div>
               )}
 
-              {errorMsg && <p className="text-xs text-[#DC2626]">{errorMsg}</p>}
+              {errorMsg && (
+                <p role="alert" className="text-xs text-[#DC2626]">{errorMsg}</p>
+              )}
 
               <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setAddOpen(false)}
+                  disabled={submitting}
+                  onClick={() => setFormOpen(false)}
                 >
                   Batal
                 </Button>
@@ -509,7 +553,7 @@ export function DevicesPageClient() {
                   {submitting && (
                     <Loader2 className="mr-1.5 size-3.5 animate-spin" />
                   )}
-                  Daftarkan Perangkat
+                  {editingDevice ? "Simpan" : "Daftarkan Perangkat"}
                 </Button>
               </DialogFooter>
             </form>
