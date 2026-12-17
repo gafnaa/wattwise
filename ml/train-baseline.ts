@@ -106,7 +106,33 @@ const MACHINE_PROFILES: MachineProfile[] = [
     workingRatio: 0.86,
     startupPeakRatio: 1.22,
   },
+  // Alat uji prototipe berdaya kecil (terukur 1–6 W lewat PZEM-004T).
+  // Variasi kapasitas agar model tahan terhadap resolusi PZEM 0,1 W di rasio daya.
+  {
+    code: "PROTO-6W",
+    ratedPowerW: 6,
+    idleRatio: 0.28,
+    workingRatio: 0.8,
+    startupPeakRatio: 1.2,
+  },
+  {
+    code: "PROTO-15W",
+    ratedPowerW: 15,
+    idleRatio: 0.3,
+    workingRatio: 0.8,
+    startupPeakRatio: 1.18,
+  },
+  {
+    code: "PROTO-40W",
+    ratedPowerW: 40,
+    idleRatio: 0.3,
+    workingRatio: 0.82,
+    startupPeakRatio: 1.18,
+  },
 ];
+
+// Noise absolut sensor PZEM-004T (W): tak terasa di mesin kW, dominan di alat < 10 W
+const PZEM_NOISE_STD_W = 0.05;
 
 interface LabeledRow {
   features: number[];
@@ -126,7 +152,11 @@ function generateSyntheticDataset(rng: () => number): LabeledRow[] {
       const sample: PowerSample = {
         sampleIndex: sampleIndex++,
         recordedAt: tsMs,
-        powerW: Math.max(0, Number(powerW.toFixed(1))),
+        // Resolusi PZEM-004T 0,1 W; OFF tetap terbaca 0,0 W
+        powerW:
+          label === "OFF"
+            ? Math.max(0, Number(powerW.toFixed(1)))
+            : Math.max(0, Number((powerW + gaussian(rng, 0, PZEM_NOISE_STD_W)).toFixed(1))),
       };
       tsMs += dtMs;
       history.push(sample);
@@ -402,7 +432,8 @@ async function main() {
   let dataset: LabeledRow[];
   let trainedWith =
     "wattwise-baseline-cart-rf (compatible with scikit-learn Colab export)";
-  let sourceSummary = "Synthetic ISO 14955-5 (6 mesin furnitur)";
+  let sourceSummary =
+    "Synthetic ISO 14955-5 (6 mesin furnitur + 3 alat uji prototipe 6–40 W)";
 
   if (sheetUrl) {
     console.log(`[ML] Mengambil dataset dari Google Sheets / URL...`);

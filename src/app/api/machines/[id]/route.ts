@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 
 const updateMachineSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
-  ratedPowerW: z.number().min(100).max(100_000).optional(),
+  ratedPowerW: z.number().min(1).max(100_000).optional(),
   annualOperatingHours: z.number().min(10).max(8760).optional(),
   portfolioQuadrant: z
     .enum(["CRITICAL", "LEVERAGE_POWER", "LEVERAGE_TIME", "NONCRITICAL"])

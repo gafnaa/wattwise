@@ -19,7 +19,8 @@ function toTimestampMs(input: Date | string | number): number {
  * Catatan penting:
  * - Kolom `sampleIndex` TIDAK digunakan sebagai fitur ML agar model tidak overfit.
  * - Seluruh fitur daya dinormalisasi terhadap `ratedPowerW` agar satu model
- *   bisa menggeneralisasi berbagai kapasitas mesin mebel (1.8 kW – 5.5 kW).
+ *   bisa menggeneralisasi berbagai kapasitas, dari alat uji prototipe (~6 W)
+ *   hingga mesin mebel (1.8 kW – 5.5 kW).
  * - Harus tetap identik dengan fungsi `extract_features()` pada
  *   `ml/wattwise_random_forest.ipynb`.
  */
@@ -32,7 +33,8 @@ export function extractFeatures(
     throw new Error("windowSamples tidak boleh kosong");
   }
 
-  const safeRatedW = Math.max(100, ratedPowerW);
+  // Batas 1 W (bukan 100 W) agar alat prototipe berdaya kecil (1–6 W) tetap terbaca rasionya
+  const safeRatedW = Math.max(1, ratedPowerW);
   const recent = windowSamples.slice(-Math.max(1, windowSize));
   const curr = recent[recent.length - 1];
   const prev = recent.length >= 2 ? recent[recent.length - 2] : curr;

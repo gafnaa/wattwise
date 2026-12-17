@@ -95,6 +95,22 @@ test("Random Forest classifier accurately predicts OFF, START_UP, IDLE, and WORK
   assert.equal(workRes.result.status, "WORKING");
 });
 
+test("Random Forest classifies a low-power prototype load (rated 6 W, PZEM 0.1 W resolution)", () => {
+  const ratedW = 6;
+  const t0 = Date.parse("2026-12-18T09:00:00Z");
+  const windowOf = (powers: number[]): PowerSample[] =>
+    powers.map((powerW, i) => ({ sampleIndex: i + 1, recordedAt: t0 + i * 2000, powerW }));
+  const classify = (powers: number[]) =>
+    classifyTelemetryWindow({ windowSamples: windowOf(powers), ratedPowerW: ratedW }).result.status;
+
+  assert.equal(classify([0, 0, 0, 0, 0]), "OFF");
+  assert.equal(classify([0, 0, 0, 7.4, 7.1]), "START_UP");
+  assert.equal(classify([1.3, 1.3, 1.3, 1.3, 1.3]), "IDLE");
+  assert.equal(classify([2.3, 2.3, 2.3, 2.3, 2.3]), "IDLE");
+  assert.equal(classify([4.2, 5.6, 4.6, 5.3, 4.8]), "WORKING");
+  assert.equal(classify([5.6, 5.6, 5.6, 5.6, 5.6]), "WORKING");
+});
+
 test("Hysteresis smoothing prevents false WORKING -> IDLE flicker on single-sample dip", () => {
   const initial: HysteresisState = { stableStatus: "WORKING", pendingIdleCount: 0 };
 

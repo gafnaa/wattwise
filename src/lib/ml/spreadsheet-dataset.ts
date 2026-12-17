@@ -391,7 +391,7 @@ export function parseSpreadsheetDatasetCsv(
     );
   }
 
-  const defaultRatedW = Math.max(100, options?.defaultRatedPowerW ?? 3800);
+  const defaultRatedW = Math.max(1, options?.defaultRatedPowerW ?? 3800);
   const defaultMachine = options?.defaultMachineCode?.trim() || "MESIN-01";
   const usedAutoLabel = statusIdx === -1;
 
