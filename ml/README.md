@@ -41,3 +41,8 @@ Hasil pelatihan otomatis memperbarui `src/lib/ml/rf-model.json` yang langsung di
 ```bash
 npm run ml:train
 ```
+
+Data sintetis berisi 6 mesin mebel (1,8–5,5 kW) dan 3 alat uji prototipe (6, 15, 40 W) dengan noise & resolusi 0,1 W PZEM-004T.
+
+### Alat Uji Prototipe Berdaya Kecil
+Fitur model berupa **rasio daya terhadap `ratedPowerW` mesin**, jadi isi **Daya Nominal** mesin di dashboard sesuai daya maksimum alat (mis. **6 W** untuk alat yang terbaca 1–6 W). Pada kapasitas 6 W: ~0 W → `OFF`, lonjakan > 6 W dari mati → `START_UP`, ~1,3–2,3 W → `IDLE`, ≥ ~3,5 W → `WORKING`.

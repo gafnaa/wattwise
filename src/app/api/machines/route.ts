@@ -48,7 +48,7 @@ const createMachineSchema = z.object({
     "VIRTUAL_AGGREGATE",
     "OTHER",
   ]),
-  ratedPowerW: z.number().min(100).max(100_000),
+  ratedPowerW: z.number().min(1).max(100_000),
   annualOperatingHours: z.number().min(10).max(8760),
   portfolioQuadrant: z
     .enum(["CRITICAL", "LEVERAGE_POWER", "LEVERAGE_TIME", "NONCRITICAL"])
