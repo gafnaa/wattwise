@@ -1,5 +1,5 @@
 /*
- * WattWise — Firmware Node Sensor ESP32 + PZEM-004T v3.0 (v1.1.0)
+ * WattWise — Firmware Node Sensor ESP32 + PZEM-004T v3.0 (v1.2.0)
  *
  * Fitur Produksi:
  * - Pembacaan PZEM-004T tiap 2 detik (resolusi optimal untuk lonjakan START_UP Random Forest).
@@ -9,10 +9,15 @@
  * - Sinkronisasi NTP saat boot + backfill timestamp akurat untuk sampel offline.
  * - Offline ring-buffer hingga 50 sampel di RAM + chunked flush (25 sampel/request) +
  *   non-blocking Wi-Fi reconnect agar sampling tidak terhenti saat Wi-Fi bengkel putus.
+ * - Tanpa kabel USB setelah flash pertama:
+ *   - WiFiManager: portal setup Wi-Fi + Device UID/API key/endpoint dari HP (tersimpan di NVS).
+ *   - ArduinoOTA: upload dari Arduino IDE lewat "Network Port" (laptop & ESP32 satu jaringan).
+ *   - HTTP OTA: cek firmware baru ke server (`/api/iot/firmware`) saat boot & tiap 6 jam.
  *
  * Dependensi Library Arduino / PlatformIO:
  * - PZEM004Tv30 (oleh mandulaj)
  * - ArduinoJson (v7+)
+ * - WiFiManager (oleh tzapu, v2.0+)
  */
 
 #include <WiFi.h>
@@ -21,22 +26,33 @@
 #include <HTTPClient.h>
 #include <PZEM004Tv30.h>
 #include <ArduinoJson.h>
+#include <WiFiManager.h>
+#include <ArduinoOTA.h>
+#include <HTTPUpdate.h>
+#include <Preferences.h>
 #include <time.h>
 #include <string.h>
 
 // ============================================================================
 // KONFIGURASI PERANGKAT (SESUAIKAN PER NODE MESIN)
 // ============================================================================
-const char* WIFI_SSID       = "NAMA_WIFI_BENGKEL";
-const char* WIFI_PASS       = "PASSWORD_WIFI_BENGKEL";
-
+// Wi-Fi TIDAK lagi ditulis di sini: diisi lewat portal WiFiManager (AP "WattWise-<UID>").
+// Tiga nilai di bawah hanya default portal; nilai yang disimpan dari portal (NVS) yang dipakai,
+// sehingga satu file .bin bisa di-OTA ke semua node.
 // Arahkan ke domain publik Railway (HTTPS) atau IP LAN lokal (HTTP)
 const char* SERVER_ENDPOINT = "https://your-wattwise-app.up.railway.app/api/iot/telemetry";
 
 // Buat node baru di halaman `/devices` untuk mendapatkan API key produksi yang unik
 const char* DEVICE_UID      = "ESP32-CNC-1325";
 const char* DEVICE_API_KEY  = "GANTI_DENGAN_API_KEY_PRODUKSI";
-const char* FIRMWARE_VER    = "1.1.0";
+const char* FIRMWARE_VER    = "1.2.0"; // Naikkan setiap rilis agar HTTP OTA mengenali versi baru
+
+// Password portal Wi-Fi (min. 8 karakter) & upload ArduinoOTA. GANTI sebelum dipasang di bengkel.
+const char* PORTAL_AP_PASS  = "wattwise-setup";
+const char* OTA_PASSWORD    = "GANTI_PASSWORD_OTA";
+
+// Tahan tombol BOOT (GPIO0) saat ESP32 menyala untuk membuka portal setup secara manual
+#define CONFIG_BUTTON_PIN 0
 
 // Ubah ke `true` jika hanya ingin mengirim 3 kolom ringkas (index, timestamp, daya)
 const bool MINIMAL_3COL_MODE = false;
@@ -59,6 +75,8 @@ const unsigned long WIFI_RECONNECT_INTERVAL_MS = 15000;  // Coba sambung ulang W
 const unsigned long HTTP_TIMEOUT_MS            = 8000;   // Timeout HTTP/TLS 8 detik
 const unsigned long NTP_BOOT_TIMEOUT_MS        = 8000;   // Tunggu sinkronisasi NTP saat boot
 const unsigned long VALID_EPOCH_MIN            = 1700000000UL;
+const unsigned long PORTAL_TIMEOUT_SEC         = 180;    // Portal ditutup otomatis, lanjut mode offline
+const unsigned long FIRMWARE_CHECK_INTERVAL_MS = 6UL * 60UL * 60UL * 1000UL; // Cek HTTP OTA tiap 6 jam
 
 const int RING_BUFFER_SIZE      = 50; // ~100 detik data offline di RAM
 const int MAX_BATCH_PER_REQUEST = 25; // Pecah batch besar agar hemat heap ESP32
@@ -118,7 +136,16 @@ uint32_t globalSampleIndex = 0;
 unsigned long lastSampleMs = 0;
 unsigned long lastFlushMs = 0;
 unsigned long lastWifiAttemptMs = 0;
+unsigned long lastFirmwareCheckMs = 0;
+bool firmwareChecked = false;
+bool otaStarted = false;
 bool ntpSynced = false;
+
+// Konfigurasi runtime (dari NVS, default = konstanta di atas)
+Preferences prefs;
+String serverEndpoint;
+String deviceUid;
+String deviceApiKey;
 
 bool isHttpsEndpoint(const char* url) {
   return strncmp(url, "https://", 8) == 0;
@@ -161,17 +188,46 @@ void backfillMissingTimestamps() {
   }
 }
 
+void loadNodeConfig() {
+  prefs.begin("wattwise", true);
+  serverEndpoint = prefs.getString("endpoint", SERVER_ENDPOINT);
+  deviceUid = prefs.getString("uid", DEVICE_UID);
+  deviceApiKey = prefs.getString("apikey", DEVICE_API_KEY);
+  prefs.end();
+}
+
 void connectWiFiInitial() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
-  Serial.printf("[WiFi] Menghubungkan ke %s", WIFI_SSID);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
 
-  int tries = 0;
-  while (WiFi.status() != WL_CONNECTED && tries < 24) {
-    delay(500);
-    Serial.print(".");
-    tries++;
+  WiFiManager wm;
+  WiFiManagerParameter endpointParam("endpoint", "Server endpoint (/api/iot/telemetry)", serverEndpoint.c_str(), 128);
+  WiFiManagerParameter uidParam("uid", "Device UID (dari /devices)", deviceUid.c_str(), 40);
+  WiFiManagerParameter keyParam("apikey", "Device API key", deviceApiKey.c_str(), 80);
+  wm.addParameter(&endpointParam);
+  wm.addParameter(&uidParam);
+  wm.addParameter(&keyParam);
+  wm.setSaveParamsCallback([&]() {
+    prefs.begin("wattwise", false);
+    prefs.putString("endpoint", endpointParam.getValue());
+    prefs.putString("uid", uidParam.getValue());
+    prefs.putString("apikey", keyParam.getValue());
+    prefs.end();
+    loadNodeConfig();
+    Serial.println("[PORTAL] Konfigurasi node disimpan ke NVS.");
+  });
+  wm.setConfigPortalTimeout(PORTAL_TIMEOUT_SEC);
+  wm.setConnectTimeout(20);
+
+  String apName = "WattWise-" + deviceUid;
+  pinMode(CONFIG_BUTTON_PIN, INPUT_PULLUP);
+  if (digitalRead(CONFIG_BUTTON_PIN) == LOW) {
+    Serial.printf("[PORTAL] Tombol BOOT ditekan -> buka portal AP '%s' (192.168.4.1)\n", apName.c_str());
+    wm.startConfigPortal(apName.c_str(), PORTAL_AP_PASS);
+  } else {
+    // Sambung ke Wi-Fi tersimpan; jika gagal/belum ada, portal dibuka sampai timeout
+    Serial.printf("[WiFi] Menghubungkan (portal fallback: AP '%s')...\n", apName.c_str());
+    wm.autoConnect(apName.c_str(), PORTAL_AP_PASS);
   }
   lastWifiAttemptMs = millis();
 
@@ -202,8 +258,19 @@ void ensureWiFiNonBlocking() {
 
   lastWifiAttemptMs = nowMs;
   Serial.println("[WiFi] Mencoba sambung ulang (non-blocking)...");
-  WiFi.disconnect(false);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.reconnect(); // Pakai kredensial Wi-Fi tersimpan dari portal
+}
+
+void startArduinoOtaOnce() {
+  if (otaStarted || WiFi.status() != WL_CONNECTED) return;
+  ArduinoOTA.setHostname(deviceUid.c_str());
+  ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.onStart([]() { Serial.println("[OTA] Upload dari Arduino IDE dimulai..."); });
+  ArduinoOTA.onError([](ota_error_t err) { Serial.printf("[OTA] Gagal (kode %u)\n", err); });
+  ArduinoOTA.begin();
+  otaStarted = true;
+  Serial.printf("[OTA] Siap: pilih port jaringan '%s' (%s) di Arduino IDE\n",
+                deviceUid.c_str(), WiFi.localIP().toString().c_str());
 }
 
 void pushToRingBuffer(const TelemetrySample& sample) {
@@ -234,7 +301,7 @@ bool sendChunk(int countToSend) {
   backfillMissingTimestamps();
 
   JsonDocument doc;
-  doc["device_uid"] = DEVICE_UID;
+  doc["device_uid"] = deviceUid;
   JsonArray readings = doc["readings"].to<JsonArray>();
 
   for (int i = 0; i < countToSend; i++) {
@@ -269,7 +336,7 @@ bool sendChunk(int countToSend) {
   HTTPClient http;
   int httpCode = -1;
 
-  if (isHttpsEndpoint(SERVER_ENDPOINT)) {
+  if (isHttpsEndpoint(serverEndpoint.c_str())) {
     WiFiClientSecure secureClient;
     if (ALLOW_INSECURE_TLS) {
       secureClient.setInsecure();
@@ -277,26 +344,26 @@ bool sendChunk(int countToSend) {
       secureClient.setCACert(ROOT_CA_ISRG_X1);
     }
 
-    if (!http.begin(secureClient, SERVER_ENDPOINT)) {
+    if (!http.begin(secureClient, serverEndpoint)) {
       Serial.println("[HTTPS] Gagal inisialisasi koneksi TLS.");
       return false;
     }
     http.setTimeout(HTTP_TIMEOUT_MS);
     http.addHeader("Content-Type", "application/json");
-    http.addHeader("X-Device-UID", DEVICE_UID);
-    http.addHeader("X-API-Key", DEVICE_API_KEY);
+    http.addHeader("X-Device-UID", deviceUid);
+    http.addHeader("X-API-Key", deviceApiKey);
     httpCode = http.POST(payload);
     http.end();
   } else {
     WiFiClient plainClient;
-    if (!http.begin(plainClient, SERVER_ENDPOINT)) {
+    if (!http.begin(plainClient, serverEndpoint)) {
       Serial.println("[HTTP] Gagal inisialisasi koneksi.");
       return false;
     }
     http.setTimeout(HTTP_TIMEOUT_MS);
     http.addHeader("Content-Type", "application/json");
-    http.addHeader("X-Device-UID", DEVICE_UID);
-    http.addHeader("X-API-Key", DEVICE_API_KEY);
+    http.addHeader("X-Device-UID", deviceUid);
+    http.addHeader("X-API-Key", deviceApiKey);
     httpCode = http.POST(payload);
     http.end();
   }
@@ -330,19 +397,53 @@ void flushRingBuffer() {
   }
 }
 
+void checkFirmwareUpdate() {
+  // /api/iot/telemetry -> /api/iot/firmware (satu konfigurasi endpoint untuk keduanya)
+  String url = serverEndpoint.substring(0, serverEndpoint.lastIndexOf('/')) + "/firmware";
+  flushRingBuffer(); // Kirim sampel di RAM dulu; ESP32 reboot jika update berhasil
+
+  auto addAuthHeaders = [](HTTPClient* http) {
+    http->addHeader("X-Device-UID", deviceUid);
+    http->addHeader("X-API-Key", deviceApiKey);
+  };
+
+  Serial.printf("[HTTP-OTA] Cek firmware baru (versi saat ini %s)...\n", FIRMWARE_VER);
+  t_httpUpdate_return result;
+  if (isHttpsEndpoint(url.c_str())) {
+    WiFiClientSecure secureClient;
+    if (ALLOW_INSECURE_TLS) {
+      secureClient.setInsecure();
+    } else {
+      secureClient.setCACert(ROOT_CA_ISRG_X1);
+    }
+    result = httpUpdate.update(secureClient, url, FIRMWARE_VER, addAuthHeaders);
+  } else {
+    WiFiClient plainClient;
+    result = httpUpdate.update(plainClient, url, FIRMWARE_VER, addAuthHeaders);
+  }
+
+  if (result == HTTP_UPDATE_NO_UPDATES) {
+    Serial.println("[HTTP-OTA] Firmware sudah versi terbaru.");
+  } else if (result == HTTP_UPDATE_FAILED) {
+    Serial.printf("[HTTP-OTA] Gagal: %s\n", httpUpdate.getLastErrorString().c_str());
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   delay(300);
   Serial.printf("\n=== WattWise ESP32 + PZEM-004T Node (v%s) ===\n", FIRMWARE_VER);
-  Serial.printf("Device UID : %s\n", DEVICE_UID);
-  Serial.printf("Endpoint   : %s (%s)\n",
-                SERVER_ENDPOINT,
-                isHttpsEndpoint(SERVER_ENDPOINT) ? "HTTPS TLS" : "HTTP LAN");
+  loadNodeConfig();
   connectWiFiInitial();
+  Serial.printf("Device UID : %s\n", deviceUid.c_str());
+  Serial.printf("Endpoint   : %s (%s)\n",
+                serverEndpoint.c_str(),
+                isHttpsEndpoint(serverEndpoint.c_str()) ? "HTTPS TLS" : "HTTP LAN");
   lastFlushMs = millis();
 }
 
 void loop() {
+  if (otaStarted) ArduinoOTA.handle();
   unsigned long nowMs = millis();
 
   // 1. Sampling PZEM-004T tiap 2 detik (tetap jalan meski Wi-Fi offline)
@@ -388,8 +489,17 @@ void loop() {
 
   // 2. Jaga koneksi Wi-Fi tanpa memblokir loop sampling
   ensureWiFiNonBlocking();
+  startArduinoOtaOnce();
 
-  // 3. Flush batch tiap 10 detik (5 sampel) atau lebih cepat jika backlog offline >= 15 sampel
+  // 3. HTTP OTA: cek saat pertama online lalu tiap 6 jam
+  if (WiFi.status() == WL_CONNECTED &&
+      (!firmwareChecked || nowMs - lastFirmwareCheckMs >= FIRMWARE_CHECK_INTERVAL_MS)) {
+    firmwareChecked = true;
+    lastFirmwareCheckMs = nowMs;
+    checkFirmwareUpdate();
+  }
+
+  // 4. Flush batch tiap 10 detik (5 sampel) atau lebih cepat jika backlog offline >= 15 sampel
   if (bufferCount > 0 &&
       (nowMs - lastFlushMs >= FLUSH_INTERVAL_MS || bufferCount >= 15)) {
     lastFlushMs = nowMs;

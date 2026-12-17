@@ -115,7 +115,7 @@ export function AppShell({
   headerActions,
   children,
 }: AppShellProps) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? ""; // null hanya di Pages Router (ada src/pages/api)
   const router = useRouter();
   const { theme, setTheme } = useWattWiseTheme();
   const [collapsed, setCollapsed] = React.useState(false);
