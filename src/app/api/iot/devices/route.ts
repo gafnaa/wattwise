@@ -112,6 +112,12 @@ export async function PATCH(request: Request) {
     roles: ["OWNER", "ADMIN"],
   });
   if (authError) return authError;
+  if (!session) {
+    return NextResponse.json(
+      { error: "Autentikasi diperlukan. Silakan login terlebih dahulu." },
+      { status: 401 },
+    );
+  }
 
   const parsed = updateDeviceSchema.safeParse(
     await request.json().catch(() => null),
@@ -126,18 +132,11 @@ export async function PATCH(request: Request) {
   const { deviceUid, machineId } = parsed.data;
 
   try {
-    const workshopId =
-      session?.workshopId ??
-      (await db.workshop.findFirst({
-        orderBy: { createdAt: "asc" },
-        select: { id: true },
-      }))?.id;
-    const device = workshopId
-      ? await db.device.findUnique({
-          where: { deviceUid, workshopId },
-          select: { id: true, machineId: true, isMainMeter: true },
-        })
-      : null;
+    const { workshopId } = session;
+    const device = await db.device.findUnique({
+      where: { deviceUid, workshopId },
+      select: { id: true, machineId: true, isMainMeter: true },
+    });
     if (!device) {
       return NextResponse.json(
         { error: "Perangkat tidak ditemukan pada workshop ini." },
