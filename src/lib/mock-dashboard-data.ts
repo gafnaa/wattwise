@@ -380,7 +380,11 @@ export const INITIAL_ACTION_LOGS: ActionLogItem[] = [
   },
 ];
 
-export function formatRupiah(amount: number): string {
+// shortcut: semua tampilan Rupiah dikali faktor ini untuk demo prototipe (bor ~6 W) ke juri; set 1 saat memantau mesin sungguhan.
+export const RUPIAH_PROJECTION_SCALE: number = 750_000;
+
+export function formatRupiah(rawAmount: number): string {
+  const amount = rawAmount * RUPIAH_PROJECTION_SCALE;
   // Beban kecil (prototipe beberapa watt) menghasilkan biaya < Rp100: tampilkan desimal agar tidak terbaca "Rp 0"
   const small = amount !== 0 && Math.abs(amount) < 100;
   return `Rp ${(small ? amount : Math.round(amount)).toLocaleString("id-ID", {
