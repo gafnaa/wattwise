@@ -41,9 +41,7 @@ export function MachinesManagementClient() {
   const [dataSource, setDataSource] = React.useState<"database" | "demo">(
     "database"
   );
-  const [workshopName, setWorkshopName] = React.useState(
-    "Area Produksi Furnitur"
-  );
+  const [workshopName, setWorkshopName] = React.useState("");
   const [machines, setMachines] = React.useState<SettingsMachineItem[]>([]);
   const [loading, setLoading] = React.useState(true);
 

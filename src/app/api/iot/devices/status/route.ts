@@ -24,10 +24,6 @@ export async function GET() {
       orderBy: [{ isMainMeter: "desc" }, { deviceUid: "asc" }],
     });
 
-    if (devices.length === 0) {
-      return NextResponse.json(buildDemoDeviceStatus(now));
-    }
-
     const mapped = devices.map((d) => {
       const hb = evaluateDeviceOnlineStatus(
         d.lastSeenAt,

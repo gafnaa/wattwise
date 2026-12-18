@@ -18,39 +18,15 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { KpiMetricCard } from "@/components/ui/wattwise-badges";
 import type { DashboardOverviewResponse } from "@/lib/dashboard/service";
+import { buildEmptyOverview } from "@/lib/dashboard/empty-overview";
 import {
   mergeStreamSnapshotIntoMachines,
   type StreamMachineSnapshot,
 } from "@/lib/stream/merge-snapshot";
 import {
   formatRupiah,
-  INITIAL_ACTION_LOGS,
-  INITIAL_MACHINES,
-  PERIOD_METRICS,
-  VIRTUAL_SENSOR_SUMMARY,
-  WORKSHOP_INFO,
   type DateRangeKey,
 } from "@/lib/mock-dashboard-data";
-
-function buildDefaultOverview(range: DateRangeKey): DashboardOverviewResponse {
-  return {
-    dataSource: "demo",
-    workshop: {
-      id: "demo-ws-skh-01",
-      code: WORKSHOP_INFO.code,
-      name: WORKSHOP_INFO.name,
-      location: WORKSHOP_INFO.location,
-      tariffIdrPerKwh: WORKSHOP_INFO.tariffIdrPerKwh,
-      workingDaysPerMonth: WORKSHOP_INFO.workingDaysPerMonth,
-      esp32OnlineCount: WORKSHOP_INFO.esp32OnlineCount,
-      esp32TotalCount: WORKSHOP_INFO.esp32TotalCount,
-    },
-    metrics: PERIOD_METRICS[range],
-    machines: INITIAL_MACHINES,
-    virtualSensor: VIRTUAL_SENSOR_SUMMARY,
-    actionLogs: INITIAL_ACTION_LOGS,
-  };
-}
 
 function getGreetingFromDate(date: Date): string {
   const hour = date.getHours();
@@ -62,9 +38,7 @@ function getGreetingFromDate(date: Date): string {
 
 export function DashboardShell() {
   const [range, setRange] = React.useState<DateRangeKey>("month");
-  const [overview, setOverview] = React.useState<DashboardOverviewResponse>(() =>
-    buildDefaultOverview("month")
-  );
+  const [overview, setOverview] = React.useState<DashboardOverviewResponse>(buildEmptyOverview);
   const [loading, setLoading] = React.useState(true);
   const [greeting, setGreeting] = React.useState("Ringkasan Energi");
   const [lastUpdatedLabel, setLastUpdatedLabel] = React.useState("Baru saja");

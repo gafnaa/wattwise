@@ -149,10 +149,6 @@ export async function getDashboardOverview(
         }),
       ]);
 
-    if (machinesDb.length === 0) {
-      return getDemoFallback(range);
-    }
-
     // Hitung status online/offline ESP32 (threshold 60 detik atau heartbeat seed)
     const onlineCutoffMs = now.getTime() - 60_000;
     const esp32OnlineCount = devicesDb.filter(
@@ -257,7 +253,7 @@ export async function getDashboardOverview(
           ratedPowerW: Math.round(m.ratedPowerW),
           baselineIdleW: Math.round(m.baselineIdleW),
           baselineWorkingW: Math.round(m.baselineWorkingW),
-          voltageV: Number((latestReading?.voltageV ?? 220.0).toFixed(1)),
+          voltageV: Number((latestReading?.voltageV ?? 0).toFixed(1)),
           currentA: Number((latestReading?.currentA ?? 0).toFixed(1)),
           powerFactor: Number((latestReading?.powerFactor ?? 0).toFixed(2)),
           sessionDurationSec,
@@ -272,7 +268,7 @@ export async function getDashboardOverview(
           workingHoursMonth: Number(
             ((stats?.workingSec ?? 0) / 3600).toFixed(1)
           ),
-          startupCountMonth: Math.max(stats?.startupCount ?? 0, 1) * 4,
+          startupCountMonth: stats?.startupCount ?? 0,
           sparkline,
         };
       });
@@ -329,14 +325,13 @@ export async function getDashboardOverview(
         location: workshop.location,
         tariffIdrPerKwh: tariffIdr,
         workingDaysPerMonth: workshop.workingDaysPerMonth,
-        esp32OnlineCount:
-          esp32OnlineCount > 0 ? esp32OnlineCount : devicesDb.length,
+        esp32OnlineCount,
         esp32TotalCount: devicesDb.length,
       },
       metrics: {
         label: rangeLabel,
         idleLossIdr,
-        idleLossDeltaPct: -8.4,
+        idleLossDeltaPct: 0, // belum ada pembanding periode sebelumnya
         topWasteMachine,
         operationalEfficiencyPct: Math.round(isoEff.efficiencyPct),
         efficiencyBadge,
@@ -376,7 +371,7 @@ export async function getDashboardOverview(
         mainMeterPowerW: prioritySumPowerW + virtualCurrentPowerW,
         prioritySumPowerW,
       },
-      actionLogs: actionLogs.length > 0 ? actionLogs : INITIAL_ACTION_LOGS,
+      actionLogs,
     };
   } catch {
     return getDemoFallback(range);

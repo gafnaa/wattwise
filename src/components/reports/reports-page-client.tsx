@@ -34,8 +34,6 @@ import { StatusPill } from "@/components/ui/wattwise-badges";
 import type { DashboardOverviewResponse } from "@/lib/dashboard/service";
 import {
   formatRupiah,
-  INITIAL_MACHINES,
-  WORKSHOP_INFO,
   type DateRangeKey,
 } from "@/lib/mock-dashboard-data";
 
@@ -80,10 +78,8 @@ function triggerFileDownload(url: string, filename: string) {
 export function ReportsPageClient() {
   const [reports, setReports] = React.useState<SerializedAuditReport[]>([]);
   const [loadingReports, setLoadingReports] = React.useState(true);
-  const [machines, setMachines] = React.useState(INITIAL_MACHINES);
-  const [workshopName, setWorkshopName] = React.useState<string>(
-    WORKSHOP_INFO.name
-  );
+  const [machines, setMachines] = React.useState<DashboardOverviewResponse["machines"]>([]);
+  const [workshopName, setWorkshopName] = React.useState<string>("");
   const [dataSource, setDataSource] = React.useState<"database" | "demo">(
     "database"
   );
