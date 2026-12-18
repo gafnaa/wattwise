@@ -33,6 +33,7 @@ import {
 import { StatusPill } from "@/components/ui/wattwise-badges";
 import type { DashboardOverviewResponse } from "@/lib/dashboard/service";
 import {
+  formatEnergy,
   formatRupiah,
   type DateRangeKey,
 } from "@/lib/mock-dashboard-data";
@@ -352,7 +353,7 @@ export function ReportsPageClient() {
                                 ? "Otomatis"
                                 : "Manual"}{" "}
                               · {RANGE_LABELS[rep.periodRange]} ·{" "}
-                              {rep.totalEnergyKwh.toLocaleString("id-ID")} kWh ·
+                              {formatEnergy(rep.totalEnergyKwh)} ·
                               Efisiensi {rep.efficiencyPct}%
                             </p>
                             <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
@@ -449,7 +450,7 @@ export function ReportsPageClient() {
                           </td>
                           <td className="px-3 py-3.5 text-[11.5px] text-foreground tabular-nums">
                             <p>
-                              {rep.totalEnergyKwh.toLocaleString("id-ID")} kWh ·
+                              {formatEnergy(rep.totalEnergyKwh)} ·
                               Efisiensi {rep.efficiencyPct}%
                             </p>
                             <p className="text-[11px] text-muted-foreground">

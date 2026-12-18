@@ -381,7 +381,24 @@ export const INITIAL_ACTION_LOGS: ActionLogItem[] = [
 ];
 
 export function formatRupiah(amount: number): string {
-  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+  // Beban kecil (prototipe beberapa watt) menghasilkan biaya < Rp100: tampilkan desimal agar tidak terbaca "Rp 0"
+  const small = amount !== 0 && Math.abs(amount) < 100;
+  return `Rp ${(small ? amount : Math.round(amount)).toLocaleString("id-ID", {
+    maximumFractionDigits: small ? 2 : 0,
+  })}`;
+}
+
+/** Energi < 1 kWh ditampilkan dalam Wh agar beban kecil tidak terbaca "0,0 kWh". */
+export function splitEnergy(kwh: number): { value: string; unit: "Wh" | "kWh" } {
+  if (Math.abs(kwh) < 1) {
+    return { value: (kwh * 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 }), unit: "Wh" };
+  }
+  return { value: kwh.toLocaleString("id-ID", { maximumFractionDigits: 2 }), unit: "kWh" };
+}
+
+export function formatEnergy(kwh: number): string {
+  const { value, unit } = splitEnergy(kwh);
+  return `${value} ${unit}`;
 }
 
 export function formatDuration(seconds: number): string {

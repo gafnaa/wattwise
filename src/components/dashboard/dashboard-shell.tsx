@@ -25,6 +25,7 @@ import {
 } from "@/lib/stream/merge-snapshot";
 import {
   formatRupiah,
+  splitEnergy,
   type DateRangeKey,
 } from "@/lib/mock-dashboard-data";
 
@@ -215,10 +216,8 @@ export function DashboardShell() {
                 iconTone="emerald"
                 title="Total Konsumsi Energi"
                 source="sensor"
-                value={overview.metrics.totalEnergyKwh.toLocaleString("id-ID", {
-                  maximumFractionDigits: 1,
-                })}
-                unit="kWh"
+                value={splitEnergy(overview.metrics.totalEnergyKwh).value}
+                unit={splitEnergy(overview.metrics.totalEnergyKwh).unit}
                 trendLabel={`${overview.metrics.idleLossDeltaPct}%`}
                 trendDirection={
                   overview.metrics.idleLossDeltaPct <= 0 ? "down" : "up"
@@ -269,9 +268,9 @@ export function DashboardShell() {
                   </p>
                 </div>
                 <p className="shrink-0 text-lg font-semibold text-foreground tabular-nums">
-                  {idleKwh.toLocaleString("id-ID")}{" "}
+                  {splitEnergy(idleKwh).value}{" "}
                   <span className="text-xs font-normal text-muted-foreground">
-                    kWh
+                    {splitEnergy(idleKwh).unit}
                   </span>
                 </p>
               </div>

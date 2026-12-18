@@ -97,6 +97,9 @@ function getDemoFallback(range: DateRangeKey): DashboardOverviewResponse {
  * Jika database belum dikonfigurasi / tidak terjangkau saat demo, otomatis
  * fallback ke data demo terstruktur agar UI tetap berfungsi 100%.
  */
+/** Rupiah dibulatkan ke 2 desimal (bukan ke rupiah bulat) agar beban beberapa watt tidak jadi 0. */
+const roundIdr = (v: number) => Math.round(v * 100) / 100;
+
 export async function getDashboardOverview(
   range: DateRangeKey = "month",
   workshopId?: string
@@ -201,12 +204,10 @@ export async function getDashboardOverview(
     }
 
     const totalEnergyKwh = Number(
-      (workingKwh + idleKwh + startupKwh).toFixed(1)
+      (workingKwh + idleKwh + startupKwh).toFixed(4)
     );
-    const totalEnergyCostIdr = Math.round(
-      calculateCostIdr(totalEnergyKwh, tariffIdr)
-    );
-    const idleLossIdr = Math.round(calculateCostIdr(idleKwh, tariffIdr));
+    const totalEnergyCostIdr = roundIdr(calculateCostIdr(totalEnergyKwh, tariffIdr));
+    const idleLossIdr = roundIdr(calculateCostIdr(idleKwh, tariffIdr));
 
     const isoEff = calculateIsoOperationalEfficiency({
       workingKwh,
@@ -261,7 +262,7 @@ export async function getDashboardOverview(
           portfolioQuadrant: m.portfolioQuadrant as PortfolioQuadrant,
           hasPhysicalSensor: m.hasPhysicalSensor,
           deviceUid: m.device?.deviceUid ?? null,
-          idleLossMonthIdr: Math.round(
+          idleLossMonthIdr: roundIdr(
             calculateCostIdr(stats?.idleKwh ?? 0, tariffIdr)
           ),
           idleHoursMonth: Number(((stats?.idleSec ?? 0) / 3600).toFixed(1)),
@@ -313,7 +314,7 @@ export async function getDashboardOverview(
       machineName: rec.machine.name,
       recommendation: rec.recommendationText,
       status: rec.status === "COMPLETED" ? "COMPLETED" : "PENDING",
-      estimatedSavingIdr: Math.round(Number(rec.estimatedSavingIdr)),
+      estimatedSavingIdr: Number(rec.estimatedSavingIdr),
     }));
 
     return {
@@ -337,26 +338,26 @@ export async function getDashboardOverview(
         efficiencyBadge,
         totalEnergyKwh,
         totalEnergyCostIdr,
-        virtualSensorShareKwh: Number(virtualKwh.toFixed(1)),
+        virtualSensorShareKwh: Number(virtualKwh.toFixed(4)),
         isoDistribution: [
           {
             key: "working",
             label: "Working",
-            kwh: Number(workingKwh.toFixed(1)),
+            kwh: Number(workingKwh.toFixed(4)),
             pct: Math.round(isoEff.efficiencyPct),
             color: "#10b981",
           },
           {
             key: "idle",
             label: "Idle",
-            kwh: Number(idleKwh.toFixed(1)),
+            kwh: Number(idleKwh.toFixed(4)),
             pct: Math.round(isoEff.idleSharePct),
             color: "#f59e0b",
           },
           {
             key: "startup",
             label: "Start-up",
-            kwh: Number(startupKwh.toFixed(1)),
+            kwh: Number(startupKwh.toFixed(4)),
             pct: Math.round(isoEff.startupSharePct),
             color: "#f97316",
           },

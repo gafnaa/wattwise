@@ -13,6 +13,7 @@ import type { DashboardOverviewResponse } from "@/lib/dashboard/service";
 import { buildEmptyOverview } from "@/lib/dashboard/empty-overview";
 import {
   formatRupiah,
+  splitEnergy,
   type DateRangeKey,
 } from "@/lib/mock-dashboard-data";
 
@@ -96,8 +97,8 @@ export function AnalyticsPageClient() {
             iconTone="emerald"
             title="Konsumsi Periode Ini"
             source="sensor"
-            value={overview.metrics.totalEnergyKwh.toLocaleString("id-ID")}
-            unit="kWh"
+            value={splitEnergy(overview.metrics.totalEnergyKwh).value}
+            unit={splitEnergy(overview.metrics.totalEnergyKwh).unit}
             trendLabel={`${overview.metrics.idleLossDeltaPct}%`}
             trendDirection={overview.metrics.idleLossDeltaPct <= 0 ? "down" : "up"}
             trendTone={overview.metrics.idleLossDeltaPct <= 0 ? "positive" : "warning"}

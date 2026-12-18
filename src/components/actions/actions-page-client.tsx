@@ -82,12 +82,15 @@ export function ActionsPageClient() {
         aiModel?: string | null;
         newlyCreatedCount?: number;
         workshopPeakIdleWindow?: string | null;
+        recommendations?: unknown[];
       };
       if (res.ok && json.ok) {
         setAiBannerMsg(
-          json.aiSource === "AI_LLM"
+          !json.recommendations?.length
+            ? "Belum ada rekomendasi: belum tercatat waktu idle mesin dalam 30 hari terakhir."
+            : json.aiSource === "AI_LLM"
             ? `Diperbarui oleh Gemini (${json.aiModel ?? "AI_LLM"}) · Jam rawan idle: ${json.workshopPeakIdleWindow ?? "Terdeteksi"}`
-            : "Rekomendasi diperbarui menggunakan Rule-Based Playbook."
+            : null
         );
         await loadData();
       }

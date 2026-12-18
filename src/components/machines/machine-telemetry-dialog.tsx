@@ -23,7 +23,7 @@ import {
   machineStatusToPill,
   StatusPill,
 } from "@/components/ui/wattwise-badges";
-import { formatRupiah, type MachineCardData } from "@/lib/mock-dashboard-data";
+import { formatEnergy, formatRupiah, type MachineCardData } from "@/lib/mock-dashboard-data";
 
 interface TelemetryReadingItem {
   id: string;
@@ -193,7 +193,7 @@ export function MachineTelemetryDialog({
                   Energi ({payload.summary.sampleCount} sampel)
                 </p>
                 <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
-                  {payload.summary.integratedKwh.toLocaleString("id-ID")} kWh
+                  {formatEnergy(payload.summary.integratedKwh)}
                 </p>
               </div>
               <div className="rounded-lg border border-border bg-muted/25 p-3">
