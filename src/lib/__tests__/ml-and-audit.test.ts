@@ -19,6 +19,7 @@ import { classifyEnergyPortfolioQuadrant } from "../audit/portfolio";
 import { calculateVirtualSensorPower } from "../audit/virtual-sensor";
 import {
   applyHysteresis,
+  classifyByPowerRules,
   classifyTelemetryWindow,
   getActiveRfModel,
 } from "../ml/classifier";
@@ -56,7 +57,7 @@ test("Random Forest classifier accurately predicts OFF, START_UP, IDLE, and WORK
     { sampleIndex: 2, recordedAt: t0 + 2000, powerW: 3 },
     { sampleIndex: 3, recordedAt: t0 + 4000, powerW: 4 },
   ];
-  const offRes = classifyTelemetryWindow({ windowSamples: offWindow, ratedPowerW: ratedW });
+  const offRes = classifyTelemetryWindow({ windowSamples: offWindow, ratedPowerW: ratedW, mode: "RF" });
   assert.equal(offRes.result.status, "OFF");
   assert.ok(offRes.result.confidence >= 0.8);
 
@@ -69,6 +70,7 @@ test("Random Forest classifier accurately predicts OFF, START_UP, IDLE, and WORK
   const startupRes = classifyTelemetryWindow({
     windowSamples: startupWindow,
     ratedPowerW: ratedW,
+    mode: "RF",
   });
   assert.equal(startupRes.result.status, "START_UP");
 
@@ -80,7 +82,7 @@ test("Random Forest classifier accurately predicts OFF, START_UP, IDLE, and WORK
     { sampleIndex: 13, recordedAt: t0 + 26000, powerW: 1310 },
     { sampleIndex: 14, recordedAt: t0 + 28000, powerW: 1322 },
   ];
-  const idleRes = classifyTelemetryWindow({ windowSamples: idleWindow, ratedPowerW: ratedW });
+  const idleRes = classifyTelemetryWindow({ windowSamples: idleWindow, ratedPowerW: ratedW, mode: "RF" });
   assert.equal(idleRes.result.status, "IDLE");
 
   // 4. WORKING (daya tinggi dan berfluktuasi saat memotong kayu)
@@ -91,7 +93,7 @@ test("Random Forest classifier accurately predicts OFF, START_UP, IDLE, and WORK
     { sampleIndex: 23, recordedAt: t0 + 46000, powerW: 3510 },
     { sampleIndex: 24, recordedAt: t0 + 48000, powerW: 3180 },
   ];
-  const workRes = classifyTelemetryWindow({ windowSamples: workWindow, ratedPowerW: ratedW });
+  const workRes = classifyTelemetryWindow({ windowSamples: workWindow, ratedPowerW: ratedW, mode: "RF" });
   assert.equal(workRes.result.status, "WORKING");
 });
 
@@ -101,7 +103,7 @@ test("Random Forest classifies a low-power prototype load (rated 6 W, PZEM 0.1 W
   const windowOf = (powers: number[]): PowerSample[] =>
     powers.map((powerW, i) => ({ sampleIndex: i + 1, recordedAt: t0 + i * 2000, powerW }));
   const classify = (powers: number[]) =>
-    classifyTelemetryWindow({ windowSamples: windowOf(powers), ratedPowerW: ratedW }).result.status;
+    classifyTelemetryWindow({ windowSamples: windowOf(powers), ratedPowerW: ratedW, mode: "RF" }).result.status;
 
   assert.equal(classify([0, 0, 0, 0, 0]), "OFF");
   assert.equal(classify([0, 0, 0, 7.4, 7.1]), "START_UP");
@@ -109,6 +111,25 @@ test("Random Forest classifies a low-power prototype load (rated 6 W, PZEM 0.1 W
   assert.equal(classify([2.3, 2.3, 2.3, 2.3, 2.3]), "IDLE");
   assert.equal(classify([4.2, 5.6, 4.6, 5.3, 4.8]), "WORKING");
   assert.equal(classify([5.6, 5.6, 5.6, 5.6, 5.6]), "WORKING");
+});
+
+test("Prototype power rules: <2 OFF, <2 -> 2-2.9 START_UP, 2-5 IDLE, >5 WORKING", () => {
+  assert.equal(classifyByPowerRules(0), "OFF");
+  assert.equal(classifyByPowerRules(1.9, 2.5), "OFF");
+  assert.equal(classifyByPowerRules(2.5, 1.5), "START_UP");
+  assert.equal(classifyByPowerRules(2.5, 0), "START_UP");
+  assert.equal(classifyByPowerRules(2.5, 2.3), "IDLE");
+  assert.equal(classifyByPowerRules(2.5), "IDLE");
+  assert.equal(classifyByPowerRules(3.5, 1), "IDLE");
+  assert.equal(classifyByPowerRules(5), "IDLE");
+  assert.equal(classifyByPowerRules(5.1), "WORKING");
+
+  const t0 = Date.parse("2026-12-18T09:00:00Z");
+  const win = (powers: number[]): PowerSample[] =>
+    powers.map((powerW, i) => ({ sampleIndex: i + 1, recordedAt: t0 + i * 2000, powerW }));
+  const res = classifyTelemetryWindow({ windowSamples: win([0, 1.2, 2.4]), ratedPowerW: 6 });
+  assert.equal(res.result.status, "START_UP");
+  assert.equal(classifyTelemetryWindow({ windowSamples: win([5.6, 5.6, 4.2]), ratedPowerW: 6 }).result.status, "IDLE");
 });
 
 test("Hysteresis smoothing prevents false WORKING -> IDLE flicker on single-sample dip", () => {

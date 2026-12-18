@@ -13,6 +13,17 @@ import {
 
 const DEFAULT_MODEL = rfModelJson as unknown as RfModelArtifact;
 
+// shortcut: aturan watt absolut untuk uji alat prototipe (~1–6 W); kembalikan ke "RF" saat memantau mesin produksi.
+export const CLASSIFIER_MODE: "RULES" | "RF" = "RULES";
+
+/** Aturan sementara: <2 W OFF, naik dari <2 W ke 2–2,9 W START_UP, 2–5 W IDLE, >5 W WORKING. */
+export function classifyByPowerRules(currentW: number, previousW?: number): MachineStatus {
+  if (currentW < 2) return "OFF";
+  if (currentW < 3 && previousW !== undefined && previousW < 2) return "START_UP";
+  if (currentW <= 5) return "IDLE";
+  return "WORKING";
+}
+
 export function getActiveRfModel(): RfModelArtifact {
   return DEFAULT_MODEL;
 }
@@ -133,6 +144,7 @@ export function classifyTelemetryWindow(params: {
   prevHysteresisState?: HysteresisState;
   idleConfirmSamples?: number;
   model?: RfModelArtifact;
+  mode?: "RULES" | "RF";
 }): {
   result: ClassificationResult;
   nextHysteresisState: HysteresisState;
@@ -143,9 +155,23 @@ export function classifyTelemetryWindow(params: {
     prevHysteresisState,
     idleConfirmSamples = 2,
     model = DEFAULT_MODEL,
+    mode = CLASSIFIER_MODE,
   } = params;
 
   const features = extractFeatures(windowSamples, ratedPowerW, 5);
+
+  if (mode === "RULES") {
+    const n = windowSamples.length;
+    const status = classifyByPowerRules(windowSamples[n - 1].powerW, windowSamples[n - 2]?.powerW);
+    const probabilities = Object.fromEntries(
+      MACHINE_STATUS_CLASSES.map((c) => [c, c === status ? 1 : 0])
+    ) as Record<MachineStatus, number>;
+    return {
+      result: { status, rawStatus: status, confidence: 1, probabilities, features, smoothedByHysteresis: false },
+      nextHysteresisState: { stableStatus: status, pendingIdleCount: 0 },
+    };
+  }
+
   const rawPred = predictRandomForest(features, model);
   const smoothed = applyHysteresis(
     rawPred.status,
