@@ -1,3 +1,4 @@
+import { formatRupiah } from "../mock-dashboard-data";
 import type { MachineStatus } from "../ml/types";
 
 export interface MachineAuditStats {
@@ -44,7 +45,7 @@ const MACHINE_PLAYBOOK: Record<string, string> = {
 };
 
 function formatIdr(amount: number): string {
-  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+  return formatRupiah(amount);
 }
 
 /**

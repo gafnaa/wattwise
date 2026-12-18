@@ -8,6 +8,7 @@ import type { DashboardOverviewResponse } from "../dashboard/service";
 import {
   calculateWhatIfSavings,
   formatRupiah,
+  RUPIAH_PROJECTION_SCALE,
 } from "../mock-dashboard-data";
 
 export type AiProviderKind = "gemini" | "openrouter" | "openai" | "none";
@@ -297,9 +298,10 @@ export async function generateGroundedAiRecommendations(
         machineType: s.machineType,
         idleHoursMonth: s.idleHoursMonth,
         idleKwhMonth: s.idleKwhMonth,
-        idleLossIdrMonth: s.idleLossIdrMonth,
+        // Rupiah diskalakan sama seperti tampilan agar teks AI konsisten dengan angka di layar
+        idleLossIdrMonth: s.idleLossIdrMonth * RUPIAH_PROJECTION_SCALE,
         startupCountMonth: s.startupCountMonth,
-        verifiedSavingTargetIdrMonth: base.estimatedSavingIdrMonth,
+        verifiedSavingTargetIdrMonth: base.estimatedSavingIdrMonth * RUPIAH_PROJECTION_SCALE,
         priority: base.priority,
         peakIdleWindow: peak?.peakWindowLabel ?? null,
         peakIdleSharePct: peak?.peakSharePct ?? null,
@@ -318,7 +320,7 @@ export async function generateGroundedAiRecommendations(
 
   const userPrompt = JSON.stringify({
     workshopName: input.workshopName,
-    tariffIdrPerKwh: input.tariffIdrPerKwh,
+    tariffIdrPerKwh: input.tariffIdrPerKwh * RUPIAH_PROJECTION_SCALE,
     workingDaysPerMonth: input.workingDaysPerMonth,
     machines: verifiedFacts,
   });
