@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Plus } from "lucide-react";
+import Link from "next/link";
+import { Cpu, Loader2, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import type {
   SettingsMachineItem,
   SettingsPayload,
@@ -53,7 +54,7 @@ export function MachinesManagementClient() {
   const [newType, setNewType] = React.useState("CNC");
   const [newRatedW, setNewRatedW] = React.useState("3500");
   const [newHoursYr, setNewHoursYr] = React.useState("1800");
-  const [newThreshold, setNewThreshold] = React.useState("15");
+  const [newHasSensor, setNewHasSensor] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -91,7 +92,7 @@ export function MachinesManagementClient() {
           machineType: newType,
           ratedPowerW: Number(newRatedW) || 2000,
           annualOperatingHours: Number(newHoursYr) || 1500,
-          idleAlertThresholdMin: Number(newThreshold) || 15,
+          hasPhysicalSensor: newHasSensor,
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -102,6 +103,7 @@ export function MachinesManagementClient() {
       setAddOpen(false);
       setNewCode("");
       setNewName("");
+      setNewHasSensor(true);
       await loadSettings();
     } finally {
       setSubmitting(false);
@@ -136,6 +138,81 @@ export function MachinesManagementClient() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleToggleActive(m: SettingsMachineItem) {
+    const res = await fetch(`/api/machines/${m.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isActive: !m.isActive }),
+    });
+    if (res.ok) await loadSettings();
+  }
+
+  async function handleDeleteMachine(m: SettingsMachineItem) {
+    if (
+      !window.confirm(
+        `Hapus mesin "${m.name}" (${m.code})? Seluruh riwayat daya mesin ini ikut terhapus dan tidak bisa dikembalikan.`
+      )
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/machines/${m.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      window.alert(j.error ?? "Gagal menghapus mesin.");
+      return;
+    }
+    await loadSettings();
+  }
+
+  function renderMachineActions(m: SettingsMachineItem) {
+    const actionClass =
+      "inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-foreground";
+    return (
+      <div className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setFormError(null);
+            setEditing({ ...m });
+          }}
+          className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline dark:text-emerald-400"
+          aria-label={`Edit mesin ${m.code}`}
+        >
+          <Pencil className="size-3.5" />
+          <span>Edit</span>
+        </button>
+        {m.hasPhysicalSensor && !m.deviceUid && (
+          <Link href="/devices" className={actionClass}>
+            <Cpu className="size-3.5" />
+            <span>Pasang sensor</span>
+          </Link>
+        )}
+        {dataSource === "database" && (
+          <button
+            type="button"
+            onClick={() => void handleToggleActive(m)}
+            className={actionClass}
+            aria-label={`${m.isActive ? "Nonaktifkan" : "Aktifkan"} mesin ${m.code}`}
+          >
+            <Power className="size-3.5" />
+            <span>{m.isActive ? "Nonaktifkan" : "Aktifkan"}</span>
+          </button>
+        )}
+        {dataSource === "database" && m.machineType !== "VIRTUAL_AGGREGATE" && (
+          <button
+            type="button"
+            onClick={() => void handleDeleteMachine(m)}
+            className="inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-[#DC2626]"
+            aria-label={`Hapus mesin ${m.code}`}
+          >
+            <Trash2 className="size-3.5" />
+            <span>Hapus</span>
+          </button>
+        )}
+      </div>
+    );
   }
 
   const totalRatedW = machines.reduce((s, m) => s + m.ratedPowerW, 0);
@@ -211,23 +288,12 @@ export function MachinesManagementClient() {
                         tone={m.isActive ? "green" : "amber"}
                       />
                     </div>
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-muted-foreground tabular-nums">
-                        {m.ratedPowerW.toLocaleString("id-ID")} W ·{" "}
-                        {m.deviceUid ??
-                          (m.hasPhysicalSensor ? "Tanpa sensor" : "Virtual CT")}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFormError(null);
-                          setEditing({ ...m });
-                        }}
-                        className="font-semibold text-[#047857] hover:underline dark:text-emerald-400"
-                      >
-                        Edit
-                      </button>
-                    </div>
+                    <p className="pt-1 text-muted-foreground tabular-nums">
+                      {m.ratedPowerW.toLocaleString("id-ID")} W ·{" "}
+                      {m.deviceUid ??
+                        (m.hasPhysicalSensor ? "Tanpa sensor" : "Virtual CT")}
+                    </p>
+                    {renderMachineActions(m)}
                   </div>
                 ))}
               </div>
@@ -276,16 +342,7 @@ export function MachinesManagementClient() {
                           {QUADRANT_LABELS[m.portfolioQuadrant]}
                         </td>
                         <td className="py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormError(null);
-                              setEditing({ ...m });
-                            }}
-                            className="font-semibold text-[#047857] hover:underline dark:text-emerald-400"
-                          >
-                            Edit
-                          </button>
+                          {renderMachineActions(m)}
                         </td>
                       </tr>
                     ))}
@@ -303,8 +360,8 @@ export function MachinesManagementClient() {
           <DialogHeader>
             <DialogTitle>Tambah Mesin Baru</DialogTitle>
             <DialogDescription>
-              Kuadran Matrix Energy Portfolio akan diklasifikasi otomatis
-              berdasarkan daya dan jam operasi tahunan.
+              Kuadran Matrix Energy Portfolio diklasifikasi otomatis dari daya
+              nominal dan jam operasi tahunan.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddMachine} className="space-y-3.5 pt-1">
@@ -366,11 +423,12 @@ export function MachinesManagementClient() {
                 className="h-9 text-xs"
               />
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Daya (W)</Label>
+                <Label className="text-xs">Daya Nominal (W)</Label>
                 <Input
                   type="number"
+                  min={1}
                   value={newRatedW}
                   onChange={(e) => setNewRatedW(e.target.value)}
                   required
@@ -378,25 +436,36 @@ export function MachinesManagementClient() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Jam/Tahun</Label>
+                <Label className="text-xs">Jam Operasi/Tahun</Label>
                 <Input
                   type="number"
+                  min={10}
+                  max={8760}
                   value={newHoursYr}
                   onChange={(e) => setNewHoursYr(e.target.value)}
                   required
                   className="h-9 text-xs"
                 />
               </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Batas Idle (mnt)</Label>
-                <Input
-                  type="number"
-                  value={newThreshold}
-                  onChange={(e) => setNewThreshold(e.target.value)}
-                  required
-                  className="h-9 text-xs"
-                />
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Daya nominal = daya maksimum alat (dipakai AI untuk membedakan mati,
+              siaga, dan bekerja). Batas peringatan idle bisa diubah lewat Edit.
+            </p>
+            <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2">
+              <div>
+                <p className="text-xs font-medium text-foreground">
+                  Dipantau sensor ESP32
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Matikan jika mesin cukup diestimasi lewat Virtual CT
+                </p>
               </div>
+              <Switch
+                checked={newHasSensor}
+                onCheckedChange={(checked) => setNewHasSensor(Boolean(checked))}
+                aria-label="Dipantau sensor ESP32"
+              />
             </div>
             {formError && (
               <p className="text-xs text-[#DC2626]">{formError}</p>

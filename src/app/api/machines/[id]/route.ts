@@ -81,3 +81,42 @@ export async function PATCH(
     });
   }
 }
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { session, response: authError } = await requireApiAuth({
+    roles: ["OWNER", "ADMIN"],
+  });
+  if (authError) return authError;
+  // Hapus menghilangkan riwayat telemetri, jadi selalu wajib login walau WATTWISE_ENFORCE_AUTH mati
+  if (!session) {
+    return NextResponse.json(
+      { error: "Autentikasi diperlukan. Silakan login terlebih dahulu." },
+      { status: 401 }
+    );
+  }
+
+  const { id } = await context.params;
+  const machine = await db.machine.findFirst({
+    where: { id, workshopId: session.workshopId },
+    select: { id: true, machineType: true },
+  });
+  if (!machine) {
+    return NextResponse.json(
+      { error: "Mesin tidak ditemukan pada workshop ini." },
+      { status: 404 }
+    );
+  }
+  if (machine.machineType === "VIRTUAL_AGGREGATE") {
+    return NextResponse.json(
+      { error: "Mesin Virtual CT dipakai untuk estimasi beban dan tidak bisa dihapus." },
+      { status: 400 }
+    );
+  }
+
+  // Telemetri & sesi ikut terhapus (cascade); perangkat ESP32 dilepas (SetNull) dan bisa dipasangkan ulang
+  await db.machine.delete({ where: { id: machine.id } });
+  return NextResponse.json({ ok: true });
+}

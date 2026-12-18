@@ -113,19 +113,28 @@ export async function GET() {
   const session = await getCurrentSession();
 
   try {
+    // Satu query (workshop + mesin) agar halaman pengaturan/manajemen tidak menunggu 2 round-trip DB
+    const machinesInclude = {
+      machines: {
+        include: { device: { select: { deviceUid: true } } },
+        orderBy: { createdAt: "asc" },
+      },
+    } as const;
     const workshop = session?.workshopId
-      ? await db.workshop.findUnique({ where: { id: session.workshopId } })
-      : await db.workshop.findFirst({ orderBy: { createdAt: "asc" } });
+      ? await db.workshop.findUnique({
+          where: { id: session.workshopId },
+          include: machinesInclude,
+        })
+      : await db.workshop.findFirst({
+          orderBy: { createdAt: "asc" },
+          include: machinesInclude,
+        });
 
     if (!workshop) {
       return NextResponse.json(buildDemoSettings());
     }
 
-    const machinesDb = await db.machine.findMany({
-      where: { workshopId: workshop.id },
-      include: { device: { select: { deviceUid: true } } },
-      orderBy: { createdAt: "asc" },
-    });
+    const machinesDb = workshop.machines;
 
     const payload: SettingsPayload = {
       dataSource: "database",
