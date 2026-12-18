@@ -23,35 +23,15 @@ import {
   StatusPill,
 } from "@/components/ui/wattwise-badges";
 import type { DashboardOverviewResponse } from "@/lib/dashboard/service";
+import { buildEmptyOverview } from "@/lib/dashboard/empty-overview";
 import {
   calculateWhatIfSavings,
   formatRupiah,
-  INITIAL_ACTION_LOGS,
-  INITIAL_MACHINES,
-  PERIOD_METRICS,
-  VIRTUAL_SENSOR_SUMMARY,
-  WORKSHOP_INFO,
   type ActionLogItem,
 } from "@/lib/mock-dashboard-data";
 
 export function ActionsPageClient() {
-  const [overview, setOverview] = React.useState<DashboardOverviewResponse>({
-    dataSource: "demo",
-    workshop: {
-      id: "demo-ws-skh-01",
-      code: WORKSHOP_INFO.code,
-      name: WORKSHOP_INFO.name,
-      location: WORKSHOP_INFO.location,
-      tariffIdrPerKwh: WORKSHOP_INFO.tariffIdrPerKwh,
-      workingDaysPerMonth: WORKSHOP_INFO.workingDaysPerMonth,
-      esp32OnlineCount: WORKSHOP_INFO.esp32OnlineCount,
-      esp32TotalCount: WORKSHOP_INFO.esp32TotalCount,
-    },
-    metrics: PERIOD_METRICS.month,
-    machines: INITIAL_MACHINES,
-    virtualSensor: VIRTUAL_SENSOR_SUMMARY,
-    actionLogs: INITIAL_ACTION_LOGS,
-  });
+  const [overview, setOverview] = React.useState<DashboardOverviewResponse>(buildEmptyOverview);
   const [showHistory, setShowHistory] = React.useState(false);
   const [generating, setGenerating] = React.useState(false);
   const [updatingId, setUpdatingId] = React.useState<string | null>(null);

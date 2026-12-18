@@ -43,11 +43,9 @@ export function SettingsShell() {
   const [dataSource, setDataSource] = React.useState<"database" | "demo">(
     "database"
   );
-  const [workshopCode, setWorkshopCode] = React.useState("WS-SKH-01");
-  const [name, setName] = React.useState("Area Produksi Furnitur — Sukoharjo");
-  const [location, setLocation] = React.useState(
-    "Sentra Mebel Trangsan, Kab. Sukoharjo, Jawa Tengah"
-  );
+  const [workshopCode, setWorkshopCode] = React.useState("");
+  const [name, setName] = React.useState("");
+  const [location, setLocation] = React.useState("");
   const [tariff, setTariff] = React.useState("1444.7");
   const [workingDays, setWorkingDays] = React.useState("26");
   const [telegramChatId, setTelegramChatId] = React.useState("");

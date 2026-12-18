@@ -12,16 +12,12 @@ import {
   StatusPill,
 } from "@/components/ui/wattwise-badges";
 import type { DashboardOverviewResponse } from "@/lib/dashboard/service";
+import { buildEmptyOverview } from "@/lib/dashboard/empty-overview";
 import {
   mergeStreamSnapshotIntoMachines,
   type StreamMachineSnapshot,
 } from "@/lib/stream/merge-snapshot";
 import {
-  INITIAL_ACTION_LOGS,
-  INITIAL_MACHINES,
-  PERIOD_METRICS,
-  VIRTUAL_SENSOR_SUMMARY,
-  WORKSHOP_INFO,
   type MachineCardData,
   type MachineStatus,
 } from "@/lib/mock-dashboard-data";
@@ -97,26 +93,10 @@ function buildInitialEvents(
 }
 
 export function MachinesPageClient() {
-  const [overview, setOverview] = React.useState<DashboardOverviewResponse>({
-    dataSource: "demo",
-    workshop: {
-      id: "demo-ws-skh-01",
-      code: WORKSHOP_INFO.code,
-      name: WORKSHOP_INFO.name,
-      location: WORKSHOP_INFO.location,
-      tariffIdrPerKwh: WORKSHOP_INFO.tariffIdrPerKwh,
-      workingDaysPerMonth: WORKSHOP_INFO.workingDaysPerMonth,
-      esp32OnlineCount: WORKSHOP_INFO.esp32OnlineCount,
-      esp32TotalCount: WORKSHOP_INFO.esp32TotalCount,
-    },
-    metrics: PERIOD_METRICS.today,
-    machines: INITIAL_MACHINES,
-    virtualSensor: VIRTUAL_SENSOR_SUMMARY,
-    actionLogs: INITIAL_ACTION_LOGS,
-  });
+  const [overview, setOverview] = React.useState<DashboardOverviewResponse>(buildEmptyOverview);
   const [filterStatus, setFilterStatus] = React.useState<FilterStatus>("ALL");
   const [events, setEvents] = React.useState<EventLogEntry[]>(() =>
-    buildInitialEvents(INITIAL_MACHINES)
+    []
   );
   const [eventsFromDb, setEventsFromDb] = React.useState(false);
   const [selectedMachine, setSelectedMachine] =
