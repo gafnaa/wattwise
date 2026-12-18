@@ -56,7 +56,8 @@ export function generateMachineRecommendations(
   achievableIdleReductionRatio = 0.35
 ): GeneratedRecommendation[] {
   return [...stats]
-    .filter((m) => m.idleLossIdrMonth > 50_000)
+    // Semua mesin yang tercatat pernah idle; batas Rupiah tetap membuang beban kecil seperti prototipe beberapa watt
+    .filter((m) => m.idleHoursMonth > 0)
     .sort((a, b) => b.idleLossIdrMonth - a.idleLossIdrMonth)
     .map((m) => {
       const estimatedSavingIdrMonth = Math.round(

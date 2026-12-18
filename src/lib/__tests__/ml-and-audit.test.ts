@@ -283,6 +283,16 @@ test("Recommendations engine and Telegram 30-min alert cooldown work properly", 
   assert.equal(recs[0].priority, "HIGH");
   assert.ok(recs[0].estimatedSavingIdrMonth > 300_000);
 
+  // Beban kecil (prototipe ~6 W) tetap dapat rekomendasi selama ada waktu idle; tanpa idle tidak ada
+  const smallRecs = generateMachineRecommendations([
+    { machineId: "p1", machineCode: "PROTO-01", machineName: "Alat Uji", machineType: "BORING",
+      idleHoursMonth: 1.5, idleKwhMonth: 0.004, idleLossIdrMonth: 6, startupCountMonth: 3 },
+    { machineId: "p2", machineCode: "PROTO-02", machineName: "Alat Mati", machineType: "BORING",
+      idleHoursMonth: 0, idleKwhMonth: 0, idleLossIdrMonth: 0, startupCountMonth: 0 },
+  ]);
+  assert.deepEqual(smallRecs.map((r) => r.machineCode), ["PROTO-01"]);
+  assert.equal(smallRecs[0].priority, "LOW");
+
   const urgentMsg = formatTelegramUrgentAlert({
     workshopName: "Area Produksi Furnitur",
     machineName: "Edge Bander Auto",
