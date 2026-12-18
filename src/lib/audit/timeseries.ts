@@ -119,7 +119,7 @@ export function buildEnergyTimeseriesFromSessions(params: {
       const wName = WEEKDAY_ID[curDate.getUTCDay()] ?? "";
       const year = curDate.getUTCFullYear();
 
-      const currentKwh = Number(curAcc.total.toFixed(1));
+      const currentKwh = Number(curAcc.total.toFixed(4));
       const previousKwh = Number(prevAcc.total.toFixed(1));
 
       points.push({
@@ -128,9 +128,9 @@ export function buildEnergyTimeseriesFromSessions(params: {
         fullDate: `${wName}, ${dNum} ${mShort} ${year}`,
         currentKwh,
         previousKwh,
-        workingKwh: Number(curAcc.working.toFixed(1)),
-        idleKwh: Number(curAcc.idle.toFixed(1)),
-        estCostIdr: Math.round(currentKwh * tariffIdrPerKwh),
+        workingKwh: Number(curAcc.working.toFixed(4)),
+        idleKwh: Number(curAcc.idle.toFixed(4)),
+        estCostIdr: Math.round(currentKwh * tariffIdrPerKwh * 100) / 100,
       });
     }
     return points;
@@ -178,8 +178,8 @@ export function buildEnergyTimeseriesFromSessions(params: {
       const weeksAgo = WEEKS - 1 - idx;
       const endD = new Date(todayMidnightUtcMs - weeksAgo * 7 * 86_400_000);
       const startD = new Date(endD.getTime() - 6 * 86_400_000);
-      const currentKwh = Number(acc.total.toFixed(1));
-      const previousKwh = Number((prevBuckets[idx] ?? 0).toFixed(1));
+      const currentKwh = Number(acc.total.toFixed(4));
+      const previousKwh = Number((prevBuckets[idx] ?? 0).toFixed(4));
       const rangeLabel = `${startD.getUTCDate()} ${MONTH_SHORT_ID[startD.getUTCMonth()]} – ${endD.getUTCDate()} ${MONTH_SHORT_ID[endD.getUTCMonth()]}`;
 
       return {
@@ -188,9 +188,9 @@ export function buildEnergyTimeseriesFromSessions(params: {
         fullDate: `Minggu ${idx + 1} (${rangeLabel})`,
         currentKwh,
         previousKwh,
-        workingKwh: Number(acc.working.toFixed(1)),
-        idleKwh: Number(acc.idle.toFixed(1)),
-        estCostIdr: Math.round(currentKwh * tariffIdrPerKwh),
+        workingKwh: Number(acc.working.toFixed(4)),
+        idleKwh: Number(acc.idle.toFixed(4)),
+        estCostIdr: Math.round(currentKwh * tariffIdrPerKwh * 100) / 100,
       };
     });
   }
@@ -226,7 +226,7 @@ export function buildEnergyTimeseriesFromSessions(params: {
     const curAcc = byMonth.get(curKey) ?? { total: 0, working: 0, idle: 0 };
     const prevAcc = byMonth.get(prevKey) ?? { total: 0, working: 0, idle: 0 };
     const mShort = MONTH_SHORT_ID[curDate.getUTCMonth()] ?? "";
-    const currentKwh = Number(curAcc.total.toFixed(1));
+    const currentKwh = Number(curAcc.total.toFixed(4));
 
     points.push({
       bucketKey: curKey,
@@ -234,9 +234,9 @@ export function buildEnergyTimeseriesFromSessions(params: {
       fullDate: `Bulan ${mShort} ${curDate.getUTCFullYear()}`,
       currentKwh,
       previousKwh: Number(prevAcc.total.toFixed(1)),
-      workingKwh: Number(curAcc.working.toFixed(1)),
-      idleKwh: Number(curAcc.idle.toFixed(1)),
-      estCostIdr: Math.round(currentKwh * tariffIdrPerKwh),
+      workingKwh: Number(curAcc.working.toFixed(4)),
+      idleKwh: Number(curAcc.idle.toFixed(4)),
+      estCostIdr: Math.round(currentKwh * tariffIdrPerKwh * 100) / 100,
     });
   }
 

@@ -18,6 +18,7 @@ import {
   type StreamMachineSnapshot,
 } from "@/lib/stream/merge-snapshot";
 import {
+  formatEnergy,
   type MachineCardData,
   type MachineStatus,
 } from "@/lib/mock-dashboard-data";
@@ -407,7 +408,7 @@ export function MachinesPageClient() {
                   ? Math.max(m.baselineIdleW, m.currentPowerW)
                   : m.baselineWorkingW) /
                 1000
-              ).toFixed(1)
+              ).toFixed(4)
             );
             const barColor =
               m.status === "WORKING"
@@ -449,7 +450,7 @@ export function MachinesPageClient() {
                       Hari ini
                     </p>
                     <p className="mt-0.5 text-[13.5px] font-semibold text-foreground tabular-nums">
-                      {todayKwh.toLocaleString("id-ID")} kWh
+                      {formatEnergy(todayKwh)}
                     </p>
                   </div>
                   <div>

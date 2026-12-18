@@ -60,9 +60,8 @@ export function generateMachineRecommendations(
     .filter((m) => m.idleHoursMonth > 0)
     .sort((a, b) => b.idleLossIdrMonth - a.idleLossIdrMonth)
     .map((m) => {
-      const estimatedSavingIdrMonth = Math.round(
-        m.idleLossIdrMonth * achievableIdleReductionRatio
-      );
+      const estimatedSavingIdrMonth =
+        Math.round(m.idleLossIdrMonth * achievableIdleReductionRatio * 100) / 100;
       const priority: GeneratedRecommendation["priority"] =
         m.idleLossIdrMonth >= 800_000
           ? "HIGH"

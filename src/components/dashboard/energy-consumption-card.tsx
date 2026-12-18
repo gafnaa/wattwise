@@ -24,7 +24,7 @@ import type {
   EnergyTimeseriesPoint,
   TimeseriesGranularity,
 } from "@/lib/audit/timeseries";
-import { formatRupiah, type MachineCardData } from "@/lib/mock-dashboard-data";
+import { formatEnergy, formatRupiah, type MachineCardData } from "@/lib/mock-dashboard-data";
 
 interface TimeseriesApiResponse {
   dataSource: "database" | "demo";
@@ -358,14 +358,14 @@ export function EnergyConsumptionCard({
                             Total periode ini
                           </span>
                           <span className="font-medium text-foreground tabular-nums">
-                            {row.currentKwh.toLocaleString("id-ID")} kWh
+                            {formatEnergy(row.currentKwh)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 text-[11px] text-muted-foreground">
                           <span>Working / Idle</span>
                           <span className="tabular-nums">
                             {row.workingKwh.toLocaleString("id-ID")} /{" "}
-                            {row.idleKwh.toLocaleString("id-ID")} kWh
+                            {formatEnergy(row.idleKwh)}
                           </span>
                         </div>
                         {showComparisonLine && (
@@ -375,7 +375,7 @@ export function EnergyConsumptionCard({
                               Sebelumnya
                             </span>
                             <span className="text-muted-foreground tabular-nums">
-                              {row.previousKwh.toLocaleString("id-ID")} kWh
+                              {formatEnergy(row.previousKwh)}
                             </span>
                           </div>
                         )}

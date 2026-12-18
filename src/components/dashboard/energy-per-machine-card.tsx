@@ -13,7 +13,7 @@ import {
   machineStatusToPill,
   StatusPill,
 } from "@/components/ui/wattwise-badges";
-import { formatRupiah, type MachineCardData } from "@/lib/mock-dashboard-data";
+import { formatEnergy, formatRupiah, type MachineCardData } from "@/lib/mock-dashboard-data";
 
 export function EnergyPerMachineCard({
   machines,
@@ -30,8 +30,8 @@ export function EnergyPerMachineCard({
     const computed = machines.map((m) => {
       const workKwh = (m.workingHoursMonth * m.baselineWorkingW) / 1000;
       const idleKwh = m.idleLossMonthIdr / Math.max(1, tariffIdrPerKwh);
-      const totalKwh = Number(Math.max(idleKwh, workKwh + idleKwh).toFixed(1));
-      const estCostIdr = Math.round(totalKwh * tariffIdrPerKwh);
+      const totalKwh = Number(Math.max(idleKwh, workKwh + idleKwh).toFixed(4));
+      const estCostIdr = Math.round(totalKwh * tariffIdrPerKwh * 100) / 100;
       return {
         ...m,
         totalKwh,
@@ -113,11 +113,7 @@ export function EnergyPerMachineCard({
                 </div>
                 <div className="flex items-center justify-between text-xs tabular-nums">
                   <span className="font-medium text-foreground">
-                    {r.totalKwh.toLocaleString("id-ID", {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })}{" "}
-                    kWh
+                    {formatEnergy(r.totalKwh)}
                   </span>
                   <span className="text-muted-foreground">
                     {formatRupiah(r.estCostIdr)}
@@ -164,13 +160,7 @@ export function EnergyPerMachineCard({
         <span className="text-muted-foreground">Total {rows.length} mesin</span>
         <span className="hidden sm:block" />
         <span className="text-right text-foreground tabular-nums">
-          {sumKwh.toLocaleString("id-ID", {
-            minimumFractionDigits: 1,
-            maximumFractionDigits: 1,
-          })}{" "}
-          <span className="font-normal text-muted-foreground sm:hidden">
-            kWh
-          </span>
+          {formatEnergy(sumKwh)}
         </span>
         <span className="text-right text-foreground tabular-nums">
           {formatRupiah(sumCost)}
