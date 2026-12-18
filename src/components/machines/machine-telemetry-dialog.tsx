@@ -71,41 +71,56 @@ export function MachineTelemetryDialog({
   const [loading, setLoading] = React.useState(() => Boolean(machine));
   const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!machine) return;
-    let active = true;
-    const controller = new AbortController();
+  const machineId = machine?.id;
 
-    fetch(
-      `/api/machines/${encodeURIComponent(machine.id)}/telemetry?hours=24&limit=60`,
-      {
-        cache: "no-store",
-        signal: controller.signal,
-      }
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<MachineTelemetryResponse>;
-      })
-      .then((data) => {
-        if (active) {
-          setPayload(data);
-          setError(null);
-          setLoading(false);
+  // Muat ulang tiap 3 detik selama dialog terbuka (selaras dengan stream /api/stream)
+  React.useEffect(() => {
+    if (!machineId) return;
+    let active = true;
+    let inFlight: AbortController | null = null;
+
+    const load = () => {
+      if (inFlight) return; // lewati jika request sebelumnya belum selesai
+      const controller = new AbortController();
+      inFlight = controller;
+      fetch(
+        `/api/machines/${encodeURIComponent(machineId)}/telemetry?hours=24&limit=60`,
+        {
+          cache: "no-store",
+          signal: controller.signal,
         }
-      })
-      .catch((err) => {
-        if (active && (err as { name?: string })?.name !== "AbortError") {
-          setError("Gagal memuat telemetri mesin dari server.");
-          setLoading(false);
-        }
-      });
+      )
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json() as Promise<MachineTelemetryResponse>;
+        })
+        .then((data) => {
+          if (active) {
+            setPayload(data);
+            setError(null);
+            setLoading(false);
+          }
+        })
+        .catch((err) => {
+          if (active && (err as { name?: string })?.name !== "AbortError") {
+            setError("Gagal memuat telemetri mesin dari server.");
+            setLoading(false);
+          }
+        })
+        .finally(() => {
+          if (inFlight === controller) inFlight = null;
+        });
+    };
+
+    load();
+    const timer = setInterval(load, 3000);
 
     return () => {
       active = false;
-      controller.abort();
+      clearInterval(timer);
+      inFlight?.abort();
     };
-  }, [machine]);
+  }, [machineId]);
 
   const chartData = React.useMemo(() => {
     if (!payload) return [];
@@ -151,7 +166,7 @@ export function MachineTelemetryDialog({
             <Loader2 className="mr-2 size-4 animate-spin" />
             Memuat riwayat daya 24 jam terakhir...
           </div>
-        ) : error || !payload ? (
+        ) : !payload ? (
           <div className="rounded-lg border border-border bg-muted/30 px-4 py-8 text-center text-xs text-muted-foreground">
             {error ?? "Belum ada data telemetri untuk mesin ini."}
           </div>
@@ -258,6 +273,7 @@ export function MachineTelemetryDialog({
                       stroke="#059669"
                       strokeWidth={2}
                       fill="url(#wwTelFill)"
+                      isAnimationActive={false} // grafik dimuat ulang tiap 3 detik
                     />
                   </AreaChart>
                 </ResponsiveContainer>
