@@ -50,7 +50,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { UserBlobatar } from "@/components/ui/user-blobatar";
-import { RUPIAH_PROJECTION_SCALE, type DateRangeKey } from "@/lib/mock-dashboard-data";
+import type { DateRangeKey } from "@/lib/mock-dashboard-data";
 
 export interface AppShellProps {
   title: string;
@@ -810,12 +810,6 @@ export function AppShell({
 
         {/* Main Workspace Canvas (safe-area + mobile bottom nav clearance) */}
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:px-7 lg:pb-10">
-          {RUPIAH_PROJECTION_SCALE !== 1 && (
-            <p className="mb-4 rounded-md border border-amber-300/60 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-200">
-              Mode prototipe: watt &amp; kWh adalah data asli sensor; angka Rupiah adalah proyeksi skala ×
-              {RUPIAH_PROJECTION_SCALE.toLocaleString("id-ID")}.
-            </p>
-          )}
           {children}
         </main>
       </div>
