@@ -29,7 +29,7 @@ interface ProductionLogsPayload {
   summary: {
     totalEnergyKwh: number;
     totalOutputUnits: number;
-    secKwhPerUnit: number;
+    secKwhPerUnit: number | null;
     categories: Array<{ category: string; units: number }>;
   };
   logs: ProductionLogRow[];
@@ -147,9 +147,10 @@ export function ProductionSecCard() {
                 Specific Energy Consumption (SEC)
               </p>
               <p className="mt-1 text-2xl font-semibold tracking-tight text-[#047857] tabular-nums dark:text-emerald-400">
-                {data.summary.secKwhPerUnit.toLocaleString("id-ID", {
+                {/* null = belum ada catatan produksi (unit 0) */}
+                {data.summary.secKwhPerUnit?.toLocaleString("id-ID", {
                   maximumFractionDigits: 2,
-                })}{" "}
+                }) ?? "-"}{" "}
                 <span className="text-xs font-normal text-muted-foreground">
                   kWh / unit
                 </span>
